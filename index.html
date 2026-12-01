@@ -708,8 +708,9 @@ whale.position.set(-60, 10, -40); abyss.add(whale);
 // Once Doris has been unlocked, 1 opening in 15 the EXIT door gives onto Snowsfields instead: the street,
 // the pub across the road, and fog where every road leads away. You can walk out, cross the road and go in.
 const snowG = new THREE.Group(); snowG.visible = false; scene.add(snowG);
-const SN = { pubDoorX: -2.1, pubFront: -15.0, pubBack: -23.0, pubX0: -4.0, pubX1: 6.0, roadZ0: -5.5, roadZ1: -12.0, X: 17 };
-const snow = { active: false, inPub: false, outsideLab: false, pubDoorAng: 0, pints: [], murmur: null, saidHello: false };
+const SN = { pubDoorX: -7.4, pubFront: -15.0, pubBack: -24.0, pubX0: -10.0, pubX1: 6.0, roadZ0: -5.5, roadZ1: -12.0, X: 17 };
+const PUB_BLOCKS = [];
+const snow = { active: false, inPub: false, outsideLab: false, pubDoorAng: 0, eastDoorAng: 0, pints: [], murmur: null, saidHello: false };
 function canvasTexture(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -743,10 +744,16 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   const leaf = std(0x4f7a32, 0, 0.9), bark = std(0x5a4a3a, 0, 1);
   const H = 0;   // pavement level = lab floor
 
-  // ── the sky: flat London overcast
+  // evening light: warm pools under the street lamps and the pub windows, some office windows still lit
+  const poolTex = canvasTexture(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,200,130,0.9)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+  const lightPool = (x, z, size, k, sx = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(size * sx, size).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: k, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -3 }));
+    m.material.userData.glow = true; m.renderOrder = 2; return snAdd(m, x, H + 0.01, z); };
+  const litWin = new THREE.MeshBasicMaterial({ color: 0xf2d9a6 }); litWin.userData.glow = true;
+  // ── the sky: a London evening
   const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
     vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec3 vD; void main(){ float y = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.80,0.82,0.84), vec3(0.62,0.66,0.71), y), 1.0); }' }));
+    fragmentShader: 'varying vec3 vD; void main(){ float y = clamp(vD.y, 0.0, 1.0); vec3 c = mix(vec3(0.42,0.30,0.38), vec3(0.16,0.17,0.30), smoothstep(0.0, 0.25, y)); c = mix(c, vec3(0.04,0.06,0.14), smoothstep(0.25, 0.9, y)); gl_FragColor = vec4(c, 1.0); }' }));
   sky.renderOrder = -10; snAdd(sky, 0, 0, -12);
 
   // ── our building's front (the lab door opens onto the pavement)
@@ -754,12 +761,13 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   snBox(19.4, 12, 0.3, facadeM, -10.3, 6, -3.36); snBox(19.4, 12, 0.3, facadeM, 10.3, 6, -3.36);
   snBox(1.2, 9.9, 0.3, brick('#8c6a55', [1, 3.3]), 0, 7.05, -3.36);             // above the door
   for (const x of [-15, -11, -7, -3.5, 3.5, 7, 11, 15]) for (const y of [4.6, 8]) {
-    snBox(1.6, 1.8, 0.05, glass, x, y, -3.53); snBox(1.8, 0.1, 0.12, frameM, x, y - 0.95, -3.55);
+    snBox(1.6, 1.8, 0.05, (x * 7 + y * 3) % 4 < 1.6 ? litWin : glass, x, y, -3.53); snBox(1.8, 0.1, 0.12, frameM, x, y - 0.95, -3.55);
   }
   const labSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.3), new THREE.MeshBasicMaterial({ map: canvasTexture(512, 110, (g, w, h) => {
     g.fillStyle = '#1f3b63'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 54px system-ui, sans-serif'; g.fillText('OPTICAL LAB', w / 2, 62);
     g.font = '28px system-ui, sans-serif'; g.fillText('Please close the door: mind the octopus', w / 2, 98); }) }));
   labSign.rotation.y = Math.PI; snAdd(labSign, 0, 2.45, -3.52);
+  lightPool(0, -4.2, 2.2, 0.45, 0.8);                                         // light from the lab spilling out of the door
 
   // ── ground: our pavement, the road, the far pavement
   const ground = (w, d, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.receiveShadow = true; return snAdd(m, x, y, z); };
@@ -782,52 +790,88 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
     g.beginPath(); g.arc(60, 105, 40, 0, 7); g.stroke(); g.beginPath(); g.arc(196, 105, 40, 0, 7); g.stroke();
     g.beginPath(); g.moveTo(60, 105); g.lineTo(110, 45); g.lineTo(170, 45); g.lineTo(196, 105); g.moveTo(110, 45); g.lineTo(128, 105); g.lineTo(170, 45); g.moveTo(100, 30); g.lineTo(125, 30); g.stroke(); })), 7.2, H - 0.11, SN.roadZ1 + 0.85);
 
-  // ── The Miller: a red-clad pub block (HOOPLA! IMPRO) and a brick block on its west side
-  const P = SN, ph = 3.4, top = 7.2;
-  // the ground floor walls are separate so the inside is real; the door gap is at pubDoorX
-  const dx0 = P.pubDoorX - 0.5, dx1 = P.pubDoorX + 0.5, fz = P.pubFront - 0.125;
-  snBox(dx0 - P.pubX0, ph, 0.25, cream, (P.pubX0 + dx0) / 2, ph / 2, fz);
-  snBox(P.pubX1 - dx1, ph, 0.25, cream, (dx1 + P.pubX1) / 2, ph / 2, fz);
-  snBox(1.0, ph - 2.25, 0.25, cream, P.pubDoorX, 2.25 + (ph - 2.25) / 2, fz);
-  snBox(P.pubX1 - P.pubX0, ph, 0.25, cream, (P.pubX0 + P.pubX1) / 2, ph / 2, P.pubBack + 0.125);
-  snBox(0.25, ph, P.pubFront - P.pubBack, cream, P.pubX0 + 0.125, ph / 2, (P.pubFront + P.pubBack) / 2);
-  snBox(0.25, ph, P.pubFront - P.pubBack, cream, P.pubX1 - 0.125, ph / 2, (P.pubFront + P.pubBack) / 2);
-  // upper storey and roof: solid
-  snBox(P.pubX1 - P.pubX0 + 0.1, top - ph, P.pubFront - P.pubBack + 0.1, redPanels, (P.pubX0 + P.pubX1) / 2, ph + (top - ph) / 2, (P.pubFront + P.pubBack) / 2);
-  snBox(P.pubX1 - P.pubX0 + 0.3, 0.15, P.pubFront - P.pubBack + 0.3, std(0x3b3b3b, 0, 0.8), (P.pubX0 + P.pubX1) / 2, top + 0.07, (P.pubFront + P.pubBack) / 2);
-  // dark fascia with "the miller", and big white letters on the red cladding
+  // ── The Miller: the whole corner plot. A brick block (west, three storeys) and a red-clad block (east, HOOPLA! IMPRO),
+  // one big ground-floor pub inside laid out from Simon's plan: two bars along the back, stairs up, the gents, the ladies,
+  // a front door at the west end and a side door out to the beer garden. Evening: neon sign, lit windows you can see through.
+  const P = SN, ph = 3.4, top = 7.2, fz = P.pubFront - 0.125;
+  const pubIn = new THREE.Group(); snowG.add(pubIn); snow.pubIn = pubIn;
+  const dado = canvasTexture(64, 512, (g, w, h) => {                       // dark wood to dado height, deep red above
+    g.fillStyle = '#4a1a1c'; g.fillRect(0, 0, w, h); g.fillStyle = '#3d2716'; g.fillRect(0, h * 0.675, w, h * 0.325);
+    g.fillStyle = '#6a4528'; g.fillRect(0, h * 0.665, w, 10); g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(0, h - 14, w, 14);
+  });
+  const dadoM = std(0xffffff, 0, 0.8, { map: dado }), redIn = std(0x4a1a1c, 0, 0.85), panelIn = std(0x3d2716, 0, 0.6);
+  for (const m of [dadoM, redIn, panelIn]) m.userData.inside = true;
+  const brickOut = brick('#8a6448', [4, 2]), creamOut = cream;
+  const wallBox = (w, h, d, outer, inner, x, y, z, outerFace) => {          // outerFace: index of the face that looks outside
+    const mats = [inner, inner, inner, inner, inner, inner]; mats[outerFace] = outer;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats); return snAdd(m, x, y, z);
+  };
+  // front wall: windows (real glass, so you can see into the bar), the front door at the west end
+  P.pubDoorX = -7.4;
+  const WIN = [-9.15, -6.2, -1.7, -0.55, 0.6, 1.75, 2.9, 4.05, 5.2], DOOR = [-7.9, -6.9];
+  const opens = [...WIN.map((x) => [x - 0.45, x + 0.45, 'w']), [DOOR[0], DOOR[1], 'd']].sort((a, b) => a[0] - b[0]);
+  const glassIn = new THREE.MeshStandardMaterial({ color: 0xbfd4e0, transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  let cx = P.pubX0;
+  const solid = (a, b) => { for (const [s0, s1] of a < -4 && b > -4 ? [[a, -4], [-4, b]] : [[a, b]]) if (s1 - s0 > 0.01)
+    wallBox(s1 - s0, ph, 0.25, s1 <= -4 ? brickOut : creamOut, dadoM, (s0 + s1) / 2, ph / 2, fz, 4); };
+  for (const [a, b, kind] of opens) {
+    solid(cx, a); cx = b;
+    const outer = a < -4 ? brickOut : creamOut;
+    if (kind === 'w') {
+      wallBox(b - a, 0.8, 0.25, outer, panelIn, (a + b) / 2, 0.4, fz, 4); wallBox(b - a, ph - 2.5, 0.25, outer, redIn, (a + b) / 2, 2.5 + (ph - 2.5) / 2, fz, 4);
+      const g = snPlane(b - a, 1.7, glassIn, (a + b) / 2, 1.65, fz); g.renderOrder = 3;
+      snBox(b - a + 0.08, 0.07, 0.3, frameM, (a + b) / 2, 0.82, fz); snBox(b - a + 0.08, 0.07, 0.3, frameM, (a + b) / 2, 2.48, fz);
+    } else wallBox(b - a, ph - 2.25, 0.25, outer, redIn, (a + b) / 2, 2.25 + (ph - 2.25) / 2, fz, 4);
+  }
+  solid(cx, P.pubX1);
+  for (const x of WIN) lightPool(x, P.pubFront + 0.9, 1.8, 0.35, 0.7);
+  // a few small posters stuck in the corners of the windows
+  [['LOCAL', 'BEERS', '#2b3a67'], ['REAL', 'CIDER', '#7a1f2b'], ['COMEDY', 'UPSTAIRS', '#5b2a6e'], ['PUB', 'QUIZ', '#9a5b12']].forEach(([a, b, col], i) => {
+    const x = [-1.7, 0.6, 2.9, 5.2][i];
+    snPlane(0.28, 0.38, new THREE.MeshBasicMaterial({ map: canvasTexture(220, 300, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f3eadb'; g.textAlign = 'center'; g.font = 'bold 40px system-ui, sans-serif'; g.fillText(a, w / 2, 125); g.fillText(b, w / 2, 180); }) }), x - 0.25, 1.05, fz + 0.01);
+  });
+  // back and side walls (the east side has the door to the beer garden)
+  const D = P.pubFront - P.pubBack, zc = (P.pubFront + P.pubBack) / 2;
+  wallBox(-4 - P.pubX0, ph, 0.25, brickOut, dadoM, (P.pubX0 - 4) / 2, ph / 2, P.pubBack + 0.125, 5);
+  wallBox(P.pubX1 + 4, ph, 0.25, creamOut, dadoM, (P.pubX1 - 4) / 2, ph / 2, P.pubBack + 0.125, 5);
+  wallBox(0.25, ph, D, brickOut, dadoM, P.pubX0 + 0.125, ph / 2, zc, 1);
+  const ED = [-21.9, -20.9];                                                // the garden door
+  wallBox(0.25, ph, ED[0] - P.pubBack, creamOut, dadoM, P.pubX1 - 0.125, ph / 2, (P.pubBack + ED[0]) / 2, 0);
+  wallBox(0.25, ph, P.pubFront - ED[1], creamOut, dadoM, P.pubX1 - 0.125, ph / 2, (ED[1] + P.pubFront) / 2, 0);
+  wallBox(0.25, ph - 2.25, 1.0, creamOut, redIn, P.pubX1 - 0.125, 2.25 + (ph - 2.25) / 2, (ED[0] + ED[1]) / 2, 0);
+  // upper storeys and roofs: the brick block is taller
+  snBox(P.pubX1 + 4 + 0.1, top - ph, D + 0.1, redPanels, (P.pubX1 - 4) / 2, ph + (top - ph) / 2, zc);
+  snBox(P.pubX1 + 4 + 0.3, 0.15, D + 0.3, std(0x3b3b3b, 0, 0.8), (P.pubX1 - 4) / 2, top + 0.07, zc);
+  snBox(-4 - P.pubX0 + 0.1, 10 - ph, D + 0.1, brick('#8a6448', [6, 5]), (P.pubX0 - 4) / 2, ph + (10 - ph) / 2, zc);
+  for (const y of [5.0, 7.8]) for (const x of [-9.0, -7.6, -6.2, -4.8]) { snBox(1.1, 1.6, 0.05, std(0x1c2630, 0.6, 0.15), x, y, P.pubFront + 0.03); snBox(1.2, 1.7, 0.03, frameM, x, y, P.pubFront + 0.015); }
+  // dark fascia right along the front, big white letters on the red cladding
   snBox(P.pubX1 - P.pubX0 + 0.12, 0.65, 0.14, darkBand, (P.pubX0 + P.pubX1) / 2, ph - 0.3, P.pubFront + 0.02);
   const letters = (txt, w, h, size) => new THREE.MeshStandardMaterial({ map: canvasTexture(1024, Math.round(1024 * h / w), (g, W, Hh) => {
     g.clearRect(0, 0, W, Hh); g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.save(); g.translate(W / 2, Hh / 2); g.scale(0.82, 1); g.font = `bold ${size}px Impact, "Arial Narrow", Arial, sans-serif`; g.fillText(txt, 0, 6); g.restore(); }), transparent: true, roughness: 0.8 });
-  snPlane(7.4, 2.4, letters('HOOPLA!', 7.4, 2.4, 300), 0.9, 5.35, P.pubFront + 0.06);
-  snPlane(6.6, 2.2, letters('IMPRO', 6.6, 2.2, 300), P.pubX1 + 0.06, 5.35, (P.pubFront + P.pubBack) / 2, Math.PI / 2);
-  const millerTxt = (bg) => new THREE.MeshBasicMaterial({ map: canvasTexture(512, 128, (g, w, h) => {
-    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#e8352c'; g.font = 'bold 84px Georgia, serif'; g.textAlign = 'center'; g.fillText('the miller', w / 2, 92); }) });
-  snPlane(2.4, 0.6, millerTxt('#2a2523'), P.pubDoorX - 0.1, ph - 0.3, P.pubFront + 0.1);
-  // windows along the front with posters, and the door
-  const POSTERS = [['LOCAL', 'BEERS'], ['REAL', 'CIDER'], ['VEGAN', 'OPTIONS'], ['COMEDY', 'TONIGHT'], ['PUB', 'QUIZ'], ['LIVE', 'MUSIC']];
-  [-0.4, 0.75, 1.9, 3.05, 4.2, 5.35].forEach((x, i) => {
-    snBox(0.95, 1.7, 0.06, glass, x, 1.65, P.pubFront + 0.02); snBox(1.05, 0.08, 0.1, frameM, x, 0.8, P.pubFront + 0.04); snBox(1.05, 0.08, 0.1, frameM, x, 2.5, P.pubFront + 0.04);
-    const [a, b] = POSTERS[i]; snPlane(0.55, 0.75, new THREE.MeshBasicMaterial({ map: canvasTexture(220, 300, (g, w, h) => {
-      g.fillStyle = ['#2b3a67', '#7a1f2b', '#2f5d3a', '#5b2a6e', '#9a5b12', '#1d5f6e'][i]; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#f3eadb'; g.textAlign = 'center'; g.font = 'bold 44px system-ui, sans-serif'; g.fillText(a, w / 2, 120); g.fillText(b, w / 2, 175); }) }), x, 1.7, P.pubFront + 0.06);
+  snPlane(7.4, 2.4, letters('HOOPLA!', 7.4, 2.4, 300), 1.0, 5.35, P.pubFront + 0.06);
+  snPlane(7.4, 2.2, letters('IMPRO', 7.4, 2.2, 300), P.pubX1 + 0.06, 5.35, zc, Math.PI / 2);
+  // neon "the miller": a red glowing script over the front door and again on the red block
+  const neonTex = canvasTexture(1024, 256, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.font = 'italic bold 150px "Brush Script MT", "Segoe Script", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.shadowColor = '#ff2a2a'; for (const [b, a] of [[40, 0.9], [20, 1], [6, 1]]) { g.shadowBlur = b; g.fillStyle = `rgba(255,70,70,${a})`; g.fillText('the miller', w / 2, h / 2 + 6); }
+    g.shadowBlur = 0; g.fillStyle = '#ffe0dc'; g.fillText('the miller', w / 2, h / 2 + 6);
   });
-  // inside faces of those windows: bright daylight
-  [-0.4, 0.75, 1.9, 3.05, 4.2, 5.35].forEach((x) => snPlane(0.95, 1.7, new THREE.MeshBasicMaterial({ color: 0xd9dde0 }), x, 1.65, P.pubFront - 0.27, Math.PI));
-  const pubDoorPivot = new THREE.Group(); snAdd(pubDoorPivot, dx1, 0, fz);
-  const pubDoorLeaf = snBox(0.98, 2.22, 0.06, woodDark, -0.49, 1.11, 0, pubDoorPivot);
-  snBox(0.6, 0.9, 0.07, glass, -0.49, 1.55, 0, pubDoorPivot);
+  snow.neon = [];
+  for (const [x, w] of [[P.pubDoorX + 0.3, 2.6], [-1.6, 2.4]]) {
+    const n = snPlane(w, w / 4, new THREE.MeshBasicMaterial({ map: neonTex, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }), x, ph - 0.3, P.pubFront + 0.1);
+    n.renderOrder = 6; n.material.userData.glow = true; snow.neon.push(n);
+  }
+  // the front door (opens as you walk up) and the garden door
+  const pubDoorPivot = new THREE.Group(); snAdd(pubDoorPivot, DOOR[0], 0, fz);
+  snBox(0.98, 2.22, 0.06, woodDark, 0.49, 1.11, 0, pubDoorPivot); const dg = snBox(0.6, 0.9, 0.07, glassIn, 0.49, 1.55, 0, pubDoorPivot);
   snow.pubDoorPivot = pubDoorPivot;
-  // the brick block to the west: three storeys, lanterns, another sign
-  const bW0 = -10, bW1 = P.pubX0;
-  snBox(bW1 - bW0, 10, P.pubFront - P.pubBack, brick('#8a6448', [6, 6]), (bW0 + bW1) / 2, 5, (P.pubFront + P.pubBack) / 2);
-  snBox(bW1 - bW0 + 0.1, 0.6, 0.12, darkBand, (bW0 + bW1) / 2, 3.0, P.pubFront + 0.06);
-  snPlane(2.0, 0.5, millerTxt('#2a2523'), (bW0 + bW1) / 2 + 1, 3.0, P.pubFront + 0.13);
-  for (const x of [-9.2, -8.1, -7.0, -5.9, -4.8]) { snBox(0.9, 1.5, 0.05, glass, x, 1.5, P.pubFront + 0.03); snBox(1.0, 0.07, 0.08, frameM, x, 0.72, P.pubFront + 0.05); }
-  for (const y of [5.0, 7.8]) for (const x of [-9.0, -7.6, -6.2, -4.8]) { snBox(1.1, 1.6, 0.05, glass, x, y, P.pubFront + 0.03); snBox(1.2, 1.7, 0.03, frameM, x, y, P.pubFront + 0.015); }
+  const eastDoorPivot = new THREE.Group(); snAdd(eastDoorPivot, P.pubX1 - 0.125, 0, ED[1]);
+  snBox(0.06, 2.22, 0.98, woodDark, 0, 1.11, -0.49, eastDoorPivot); snBox(0.07, 0.9, 0.6, glassIn, 0, 1.55, -0.49, eastDoorPivot);
+  snow.eastDoorPivot = eastDoorPivot;
   for (const x of [-9.8, -4.3]) { const lamp = new THREE.Group(); snAdd(lamp, x, 3.8, P.pubFront + 0.35);
-    lamp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.32, 6), new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffd68a, emissiveIntensity: 0.6 })));
+    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.32, 6), new THREE.MeshBasicMaterial({ color: 0xffd98a })); glow.material.userData.glow = true; lamp.add(glow);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 6), black); cap.position.y = 0.22; lamp.add(cap); }
   // beer garden on the east side: decking, planters, a big red umbrella
   ground(4, 7.5, wood, 8.1, H + 0.02, -18.8);
@@ -843,7 +887,7 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
     for (const sx of [-0.7, 0.7]) for (const sz of [-1, 1]) { const leg = snBox(0.06, 0.82, 0.06, wood, sx, 0.38, sz * 0.2, b); leg.rotation.x = -sz * 0.5; }
     return b; };
   [-3.4, -1.0, 1.4, 3.8].forEach((x) => bench(x, -13.6));
-  bench(-7.5, -13.6); bench(8.1, -20.5, Math.PI / 2); bench(8.1, -16.5, Math.PI / 2);
+  bench(-9.2, -13.6); bench(8.1, -20.5, Math.PI / 2); bench(8.1, -16.5, Math.PI / 2);
   // an A-board
   const aBoard = new THREE.Group(); snAdd(aBoard, P.pubDoorX - 1.1, H, -14.2); aBoard.rotation.y = 0.35;
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.9), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTexture(240, 360, (g, w, h) => {
@@ -856,9 +900,10 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
     snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 4.5, 8), bark), 0, 2.25, 0, t);
     for (const [a, b, c, r] of [[0, 5.2, 0, 1.9], [1.2, 4.6, 0.4, 1.4], [-1.1, 4.8, -0.3, 1.5], [0.2, 6.2, -0.4, 1.3], [-0.3, 4.4, 1.0, 1.2]])
       snAdd(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf), a, b, c, t); };
-  tree(-6.6, -14.0, 1.2); tree(-12, -4.6); tree(5, -4.6, 0.9); tree(13.5, -4.6);
+  tree(-11.3, -13.7, 1.1); tree(-12, -4.6); tree(5, -4.6, 0.9); tree(13.5, -4.6);
   for (const x of [-15, -2.6, 9.5]) { snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 6, 8), black), x, 3, -12.2);
-    const arm = snBox(0.8, 0.06, 0.06, black, x - 0.35, 5.95, -12.2); const head = snBox(0.4, 0.1, 0.22, std(0xe8e8e0, 0, 0.4, { emissive: 0x666655 }), x - 0.7, 5.88, -12.2); }
+    const arm = snBox(0.8, 0.06, 0.06, black, x - 0.35, 5.95, -12.2); const head = snBox(0.4, 0.1, 0.22, new THREE.MeshBasicMaterial({ color: 0xffd9a0 }), x - 0.7, 5.88, -12.2); head.material.userData.glow = true;
+    lightPool(x - 0.7, -12.0, 3.2, 0.55); }
   // a multi-storey car park to the west and a brick building with a hair studio over Kipling Street
   for (let k = 0; k < 4; k++) { snBox(8, 0.45, 12, std(0xc9c6bd, 0, 0.9), -14, 0.6 + k * 2.8, -23); snBox(8, 0.9, 0.12, std(0xd8d4c8, 0, 0.9), -14, 1.2 + k * 2.8, -17.0); }
   for (const x of [-17.7, -14, -10.3]) snBox(0.4, 11.6, 0.4, std(0xb8b5ac, 0, 0.9), x, 5.8, -17.2);
@@ -866,79 +911,104 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   snPlane(4, 0.55, new THREE.MeshBasicMaterial({ map: canvasTexture(512, 72, (g, w, h) => { g.fillStyle = '#3e4650'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 44px system-ui'; g.textAlign = 'center'; g.fillText('HAIR STUDIO', w / 2, 52); }) }), 14.0, 3.0, -18.5, -Math.PI / 2);
   snBox(10, 12, 10, brick('#6f5a4e', [6, 6]), 1, 6, -29);                       // the block behind the pub
 
-  // ── the pub inside: wood floor, panelling, the bar, a banquette, the mural, the quiz screen
+  // ── inside The Miller, from the plan
   const I = { x0: P.pubX0 + 0.25, x1: P.pubX1 - 0.25, z0: P.pubFront - 0.25, z1: P.pubBack + 0.25, h: 3.2 };
   const iw = I.x1 - I.x0, id = I.z0 - I.z1, icx = (I.x0 + I.x1) / 2, icz = (I.z0 + I.z1) / 2;
-  ground(iw, id, std(0xffffff, 0, 0.7, { map: canvasTexture(256, 256, (g, w, h) => { noiseFill(g, w, h, '#7a5536', 2500, 0.15, 6);
-    g.strokeStyle = 'rgba(40,25,10,0.6)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, [4, 4]) }), icx, H + 0.01, icz);
-  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(iw, id).rotateX(Math.PI / 2), std(0xffffff, 0, 0.9, { map: canvasTexture(128, 128, (g, w, h) => {
-    g.fillStyle = '#efe7d4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,100,70,0.35)'; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [6, 1]) }));
-  snAdd(ceil, icx, I.h, icz);
-  const wallRed = std(0x4a1a1c, 0, 0.85), panel = std(0x3d2716, 0, 0.6);
-  // walls: dark wood panelling to dado height, deep red above (on the inside faces)
-  const inner = [[iw, I.x0 + iw / 2, I.z1 + 0.01, 0], [iw, I.x0 + iw / 2, I.z0 - 0.01, Math.PI], [id, I.x0 + 0.01, icz, Math.PI / 2], [id, I.x1 - 0.01, icz, -Math.PI / 2]];
-  for (const [w, x, z, ry] of inner) {
-    if (ry === Math.PI) {             // the front wall has the doorway in it
-      for (const [a, b] of [[I.x0, dx0], [dx1, I.x1]]) { snPlane(b - a, I.h - 1.1, wallRed, (a + b) / 2, 1.1 + (I.h - 1.1) / 2, z, ry); snPlane(b - a, 1.1, panel, (a + b) / 2, 0.55, z, ry); }
-      snPlane(1.0, I.h - 2.25, wallRed, SN.pubDoorX, 2.25 + (I.h - 2.25) / 2, z, ry);
-      continue;
-    }
-    snPlane(w, I.h - 1.1, wallRed, x, 1.1 + (I.h - 1.1) / 2, z, ry); snPlane(w, 1.1, panel, x, 0.55, z, ry);
+  const inAdd = (m, x, y, z) => snAdd(m, x, y, z, pubIn);
+  const inBox = (w, h, d, mat, x, y, z, parent = pubIn) => snBox(w, h, d, mat, x, y, z, parent);
+  const inPlane = (w, h, mat, x, y, z, ry = 0) => snPlane(w, h, mat, x, y, z, ry, pubIn);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(iw, id).rotateX(-Math.PI / 2), std(0xffffff, 0, 0.7, { map: canvasTexture(256, 256, (g, w, h) => { noiseFill(g, w, h, '#7a5536', 2500, 0.15, 6);
+    g.strokeStyle = 'rgba(40,25,10,0.6)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, [6, 4]) }));
+  inAdd(floor, icx, H + 0.01, icz);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(iw, id).rotateX(Math.PI / 2), std(0xffffff, 0, 0.9, { emissive: 0x2a2418, map: canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#efe7d4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,100,70,0.35)'; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [10, 1]) }));
+  inAdd(ceil, icx, I.h, icz);
+  // internal walls (from the plan): [x0, z0, x1, z1]
+  SN.walls = [
+    [-4.44, -23.75, -4.44, -19.93],                                        // between the two bars
+    [-7.05, -19.92, -3.41, -19.92], [-6.51, -18.18, -3.41, -18.18], [-3.45, -19.92, -3.45, -17.9],   // round the stairs
+    [-3.41, -18.51, -0.35, -18.51],                                        // the half wall past the stairs
+    [-9.75, -19.88, -8.12, -19.88], [-8.12, -19.88, -8.12, -19.28], [-8.12, -18.32, -8.12, -16.78], [-9.75, -16.78, -8.12, -16.78],   // gents
+    [-5.49, -16.33, -5.49, -15.25], [-2.49, -16.33, -2.49, -15.25], [-5.49, -16.33, -4.2, -16.33], [-3.13, -16.33, -2.49, -16.33],   // ladies
+    [4.18, -18.86, 5.75, -18.86],                                          // the nook by the garden door
+  ];
+  for (const [x0, z0, x1, z1] of SN.walls) {
+    const len = Math.hypot(x1 - x0, z1 - z0), along = Math.abs(x1 - x0) > Math.abs(z1 - z0);
+    inBox(along ? len : 0.12, I.h, along ? 0.12 : len, dadoM, (x0 + x1) / 2, I.h / 2, (z0 + z1) / 2);
+    const r = 0.22; PUB_BLOCKS.push([Math.min(x0, x1) - r, Math.min(z0, z1) - r, Math.max(x0, x1) + r, Math.max(z0, z1) + r]);
   }
-  // the bar counter along the back, and the back bar with bottles and chalkboards
-  const bx0 = 0.0, bx1 = 5.3, bz = I.z1 + 2.0;
-  snBox(bx1 - bx0, 1.02, 0.62, woodDark, (bx0 + bx1) / 2, 0.51, bz);
-  snBox(bx1 - bx0 + 0.12, 0.06, 0.78, std(0x6a4528, 0, 0.35), (bx0 + bx1) / 2, 1.05, bz);
-  for (let x = bx0 + 0.45; x < bx1; x += 0.9) snBox(0.7, 0.62, 0.03, std(0x4a2e18, 0, 0.5), x, 0.5, bz + 0.32);
-  snBox(bx1 - bx0 + 0.1, 0.04, 0.04, std(0xb08d4a, 0.8, 0.3), (bx0 + bx1) / 2, 0.12, bz + 0.38);   // brass foot rail
-  snBox(bx1 - bx0 + 0.4, 0.95, 0.45, woodDark, (bx0 + bx1) / 2, 0.47, I.z1 + 0.25);
-  for (const y of [1.32, 1.72]) snBox(bx1 - bx0 + 0.4, 0.04, 0.3, std(0x6a4528, 0, 0.4), (bx0 + bx1) / 2, y, I.z1 + 0.17);
+  PUB_BLOCKS.push([-8.2, -24.5, 2.55, -22.2], [-6.5, -19.95, -3.4, -18.15]);    // behind the bars, and the stairs
+  // the bars: two counters along the back wall, a back bar of bottles behind each, pendant lamps, taps
+  const counterTop = std(0x6a4528, 0, 0.35), brass = std(0xb08d4a, 0.8, 0.3);
+  const BARS = [[-7.97, -4.52, 3], [-4.36, 2.32, 6]];
+  const cz = -22.73, bz = -23.55;                                           // counter centre, back bar centre
   const bottleColors = [0x2f6b3a, 0x8a5a1f, 0xd9d4c2, 0x3b2a1a, 0xa83232, 0x2c4f8a, 0xc9a227];
   const bottleGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.26, 8);
-  for (const y of [1.08, 1.47, 1.87]) for (let x = bx0 - 0.1; x < bx1 + 0.1; x += 0.11) {
-    const b = new THREE.Mesh(bottleGeo, std(bottleColors[(Math.random() * bottleColors.length) | 0], 0.1, 0.2, { transparent: true, opacity: 0.85 }));
-    snAdd(b, x + Math.random() * 0.03, y + 0.13, I.z1 + 0.16);
+  const lamp = (x, z) => { inAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 4), black), x, I.h - 0.35, z);
+    inAdd(new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 18, 1, true), std(0x2b2b2b, 0.5, 0.4, { side: THREE.DoubleSide })), x, I.h - 0.78, z);
+    inAdd(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })), x, I.h - 0.86, z); };
+  let tapN = 0;
+  for (const [b0, b1, nTaps] of BARS) {
+    const w = b1 - b0, mx = (b0 + b1) / 2;
+    inBox(w, 1.02, 0.56, woodDark, mx, 0.51, cz);
+    inBox(w + 0.1, 0.06, 0.7, counterTop, mx, 1.05, cz + 0.02);
+    for (let x = b0 + 0.45; x < b1 - 0.2; x += 0.9) inBox(0.7, 0.62, 0.03, std(0x4a2e18, 0, 0.5), x, 0.5, cz + 0.29);
+    inBox(w, 0.04, 0.04, brass, mx, 0.12, cz + 0.36);
+    inBox(w, 0.95, 0.4, woodDark, mx, 0.47, bz);
+    for (const y of [1.32, 1.72]) inBox(w, 0.04, 0.28, counterTop, mx, y, bz - 0.04);
+    for (const y of [1.08, 1.47, 1.87]) for (let x = b0 + 0.08; x < b1 - 0.05; x += 0.11)
+      inAdd(new THREE.Mesh(bottleGeo, std(bottleColors[(Math.random() * bottleColors.length) | 0], 0.1, 0.2, { transparent: true, opacity: 0.85 })), x + Math.random() * 0.03, y + 0.13, bz - 0.05);
+    for (let x = b0 + 0.9; x < b1; x += 1.8) lamp(x, cz + 0.1);
+    for (let k = 0; k < nTaps; k++) {                                      // point at a tap (or poke it) to pour a pint
+      const x = b0 + (k + 1) * w / (nTaps + 1), col = [0x9a2a2a, 0x2f5d8a, 0xc9a227, 0x2f6b3a, 0x6a3d8a, 0xe0e0d8][tapN % 6], i = tapN++;
+      const t = new THREE.Group(); inAdd(t, x, 1.08, cz - 0.05);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.28, 8), std(0xd9d9d9, 0.9, 0.2)); stem.position.y = 0.14; t.add(stem);
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.26, 10), std(col, 0.1, 0.4)); handle.position.y = 0.41; t.add(handle);
+      const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 16).rotateX(Math.PI / 2), std(0xf0e6c8, 0.3, 0.4)); badge.position.set(0, 0.45, 0.035); t.add(badge);
+      for (const m of [handle, badge]) { m.userData.onClick = () => pourPint(i % 6, x, cz + 0.22); clickables.push(m); }
+    }
   }
   const chalk = (w, h, lines) => new THREE.MeshBasicMaterial({ map: canvasTexture(Math.round(512 * w / h), 512, (g, W, Hh) => {
     g.fillStyle = '#1b1d1c'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#4a3220'; g.lineWidth = 18; g.strokeRect(0, 0, W, Hh);
     g.fillStyle = '#ecebe3'; g.textAlign = 'center';
     lines.forEach(([t, s], i) => { g.font = `${s > 50 ? 'bold ' : ''}${s}px "Comic Sans MS", "Segoe Print", cursive`; g.fillText(t, W / 2, 90 + i * (Hh - 120) / Math.max(1, lines.length)); }); }) });
-  snPlane(1.6, 0.95, chalk(1.6, 0.95, [['COCKTAILS', 64], ['Laser Sour   £9', 40], ['Beam Splitter   £9', 40], ['Rear Port Negroni   £10', 40], ['Collimated Mule   £9', 40]]), 0.9, 2.45, I.z1 + 0.02);
-  snPlane(1.4, 0.95, chalk(1.4, 0.95, [['Welcome back', 54], ['to the bar!', 54], ['Please be patient,', 40], ['we\'re aligning', 40], ['the taps', 40]]), 2.7, 2.45, I.z1 + 0.02);
-  snPlane(1.6, 0.95, chalk(1.6, 0.95, [['LOW & NO', 64], ['Alcohol-free lager', 40], ['Index-matched G&T', 40], ['Class 1 shandy', 40], ['Zero-order tea', 40]]), 4.5, 2.45, I.z1 + 0.02);
-  snPlane(1.1, 1.5, chalk(1.1, 1.5, [['ALES', 64], ['Miller\'s Mild', 40], ['Focal Point IPA', 40], ['Dark Matter Stout', 40], ['Snowsfields Pale', 40], ['Guest: Doris\'s', 40], ['Ink Porter', 40]]), I.x1 - 0.02, 1.95, I.z1 + 2.8, -Math.PI / 2);
-  // pendant lamps over the bar
-  for (const x of [0.9, 2.7, 4.5]) { snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 4), black), x, I.h - 0.35, bz - 0.1);
-    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 18, 1, true), std(0x2b2b2b, 0.5, 0.4, { side: THREE.DoubleSide })); snAdd(shade, x, I.h - 0.78, bz - 0.1);
-    snAdd(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })), x, I.h - 0.86, bz - 0.1); }
-  // beer taps: point at one (or poke it) to pour a pint
-  const TAPS = [0x9a2a2a, 0x2f5d8a, 0xc9a227, 0x2f6b3a, 0x6a3d8a, 0xe0e0d8];
-  TAPS.forEach((col, i) => {
-    const x = 1.0 + i * 0.6, t = new THREE.Group(); snAdd(t, x, 1.08, bz - 0.05);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.28, 8), std(0xd9d9d9, 0.9, 0.2)); stem.position.y = 0.14; t.add(stem);
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.26, 10), std(col, 0.1, 0.4)); handle.position.y = 0.41; t.add(handle);
-    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 16).rotateX(Math.PI / 2), std(0xf0e6c8, 0.3, 0.4)); badge.position.set(0, 0.45, 0.035); t.add(badge);
-    for (const m of [handle, badge]) { m.userData.onClick = () => pourPint(i, x); clickables.push(m); }
-  });
-  // the seating area: a tufted banquette along the west wall, a long table and chairs
+  inPlane(1.6, 0.95, chalk(1.6, 0.95, [['COCKTAILS', 64], ['Laser Sour   £9', 40], ['Beam Splitter   £9', 40], ['Rear Port Negroni   £10', 40], ['Collimated Mule   £9', 40]]), -6.25, 2.45, I.z1 + 0.02);
+  inPlane(1.5, 0.95, chalk(1.5, 0.95, [['Welcome back', 54], ['to the bar!', 54], ['Please be patient,', 40], ['we\'re aligning', 40], ['the taps', 40]]), -2.6, 2.45, I.z1 + 0.02);
+  inPlane(1.6, 0.95, chalk(1.6, 0.95, [['LOW & NO', 64], ['Alcohol-free lager', 40], ['Index-matched G&T', 40], ['Class 1 shandy', 40], ['Zero-order tea', 40]]), -0.6, 2.45, I.z1 + 0.02);
+  inPlane(1.5, 0.95, chalk(1.5, 0.95, [['ALES', 60], ['Miller\'s Mild · Focal Point IPA', 36], ['Dark Matter Stout', 36], ['Snowsfields Pale', 36], ['Guest: Doris\'s Ink Porter', 36]]), 1.35, 2.45, I.z1 + 0.02);
+  // the stairs up to the comedy room, rising to the west
+  const treadM = std(0x6b6e72, 0, 0.8);
+  for (let k = 0; k < 8; k++) { const x = -3.85 - k * 0.32, hgt = 0.38 * (k + 1); inBox(0.32, hgt, 1.6, treadM, x, hgt / 2, -19.05); }
+  inPlane(1.4, 0.5, new THREE.MeshBasicMaterial({ map: canvasTexture(560, 200, (g, w, h) => { g.fillStyle = '#9b2b2c'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.font = 'bold 72px Impact, "Arial Narrow", Arial'; g.fillText('HOOPLA! IMPRO', w / 2, 92); g.font = 'bold 44px system-ui'; g.fillText('UPSTAIRS  ↑', w / 2, 160); }) }), -4.9, 2.4, -18.11);
+  // the gents and the ladies: signs, a door leaf standing open, the fittings
+  const sign = (txt, x, z, ry) => inPlane(0.5, 0.16, new THREE.MeshBasicMaterial({ map: canvasTexture(320, 100, (g, w, h) => { g.fillStyle = '#1f1f1f'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f0e6c8'; g.textAlign = 'center'; g.font = 'bold 56px Georgia, serif'; g.fillText(txt, w / 2, 70); }) }), x, 2.35, z, ry);
+  sign('GENTS', -8.05, -18.8, Math.PI / 2); sign('LADIES', -3.66, -16.26, Math.PI);
+  const porcelain = std(0xf2f2ee, 0, 0.25);
+  for (const z of [-19.4, -18.7, -18.0, -17.3]) { inBox(0.32, 0.55, 0.3, porcelain, -9.58, 0.95, z); }
+  inBox(0.5, 0.15, 0.35, porcelain, -8.6, 0.85, -17.1);
+  inBox(0.04, 2.0, 1.0, std(0x5b3b24, 0, 0.6), -4.0, 1.0, -15.8); inBox(0.42, 0.42, 0.6, porcelain, -5.1, 0.21, -15.65); inBox(0.5, 0.15, 0.35, porcelain, -2.9, 0.85, -15.5);
+  // open door leaves from the plan: the inner lobby door, the gents' door
+  inBox(0.05, 2.1, 1.0, woodDark, -8.12, 1.05, -20.6);
+  inBox(0.85, 2.1, 0.05, woodDark, -8.6, 1.05, -19.25);
+  // seating: a tufted banquette and a long table under the mural, round tables in the window bays and the lobby
   const leather = std(0xffffff, 0.1, 0.45, { map: canvasTexture(128, 128, (g, w, h) => { g.fillStyle = '#23272b'; g.fillRect(0, 0, w, h);
     for (let y = 16; y < h; y += 32) for (let x = (y / 32 % 2) * 16 + 8; x < w; x += 32) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.06)'; g.beginPath(); g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y + 14); g.moveTo(x + 14, y - 14); g.lineTo(x - 14, y + 14); g.stroke(); } }, [6, 2]) });
-  snBox(0.6, 0.45, 5.0, leather, I.x0 + 0.3, 0.23, I.z0 - 3.2);
-  snBox(0.18, 0.75, 5.0, leather, I.x0 + 0.09, 0.82, I.z0 - 3.2);
-  snBox(0.9, 0.05, 4.2, woodDark, I.x0 + 1.15, 0.76, I.z0 - 3.2);
-  for (const z of [I.z0 - 1.5, I.z0 - 4.9]) snBox(0.08, 0.74, 0.08, woodDark, I.x0 + 1.15, 0.37, z);
-  const chair = (x, z, ry) => { const c = new THREE.Group(); snAdd(c, x, H, z); c.rotation.y = ry;
+  inBox(3.0, 0.45, 0.6, leather, 4.15, 0.23, I.z1 + 0.3); inBox(3.0, 0.75, 0.18, leather, 4.15, 0.82, I.z1 + 0.09);
+  inBox(2.6, 0.05, 0.85, woodDark, 4.15, 0.76, I.z1 + 1.15);
+  for (const x of [3.0, 5.3]) inBox(0.08, 0.74, 0.08, woodDark, x, 0.37, I.z1 + 1.15);
+  const chair = (x, z, ry) => { const c = new THREE.Group(); inAdd(c, x, H, z); c.rotation.y = ry;
     snBox(0.44, 0.05, 0.42, wood, 0, 0.46, 0, c); snBox(0.44, 0.5, 0.04, wood, 0, 0.73, -0.2, c);
     for (const sx of [-0.19, 0.19]) for (const sz of [-0.18, 0.18]) snBox(0.04, 0.46, 0.04, wood, sx, 0.23, sz, c); };
-  for (const z of [I.z0 - 1.6, I.z0 - 2.7, I.z0 - 3.8, I.z0 - 4.9]) chair(I.x0 + 1.9, z, -Math.PI / 2);
-  // round tables by the windows
-  for (const [x, z] of [[1.2, I.z0 - 1.3], [3.3, I.z0 - 1.3], [5.0, I.z0 - 3.2]]) {
-    snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 20), woodDark), x, 0.75, z);
-    snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.2, 0.74, 10), black), x, 0.37, z);
+  for (const x of [3.1, 4.15, 5.2]) chair(x, I.z1 + 1.85, Math.PI);
+  for (const [x, z] of [[-1.15, -16.2], [1.15, -16.2], [3.45, -16.2], [5.0, -17.6], [-9.0, -21.8], [-9.0, -23.0], [-2.0, -21.0], [0.5, -20.6]]) {
+    inAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 20), woodDark), x, 0.75, z);
+    inAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.2, 0.74, 10), black), x, 0.37, z);
     chair(x - 0.6, z, Math.PI / 2); chair(x + 0.6, z, -Math.PI / 2);
   }
   // a big painted mural above the banquette: an original "vintage aviation" scene
-  snPlane(3.4, 1.7, new THREE.MeshBasicMaterial({ map: canvasTexture(1024, 512, (g, w, h) => {
+  inPlane(3.0, 1.5, new THREE.MeshBasicMaterial({ map: canvasTexture(1024, 512, (g, w, h) => {
     const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#e9b768'); sky.addColorStop(0.6, '#d9844a'); sky.addColorStop(1, '#7a4a2c'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
     g.save(); g.translate(780, 170); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = i % 2 ? 'rgba(255,230,170,0.22)' : 'rgba(160,60,30,0.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -60); g.lineTo(900, 60); g.fill(); } g.restore();
     g.fillStyle = '#f6d48c'; g.beginPath(); g.arc(780, 170, 70, 0, 7); g.fill();
@@ -948,14 +1018,14 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
       g.beginPath(); g.ellipse(0, 0, 70, 14, 0, 0, 7); g.fill(); g.fillRect(60, -18, 10, 36); g.fillStyle = '#b03a2e'; g.beginPath(); g.arc(-25, 0, 7, 0, 7); g.fill(); g.restore(); };
     plane(300, 230, 1.2, -0.12); plane(560, 140, 0.7, 0.08); plane(150, 330, 0.55, -0.2);
     g.fillStyle = '#4a3324'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 32) g.lineTo(x, h - 60 - Math.sin(x / 70) * 25 - Math.random() * 10); g.lineTo(w, h); g.fill();
-    g.strokeStyle = '#2c1d14'; g.lineWidth = 16; g.strokeRect(0, 0, w, h); }) }), I.x0 + 0.02, 1.95, I.z0 - 3.2, Math.PI / 2);
+    g.strokeStyle = '#2c1d14'; g.lineWidth = 16; g.strokeRect(0, 0, w, h); }) }), 4.15, 1.95, I.z1 + 0.02);
   // the projector screen on the back wall: tonight's quiz
-  snPlane(2.4, 1.35, new THREE.MeshBasicMaterial({ map: canvasTexture(960, 540, (g, w, h) => {
+  inPlane(2.0, 1.12, new THREE.MeshBasicMaterial({ map: canvasTexture(960, 540, (g, w, h) => {
     g.fillStyle = '#0f5a2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5f5e8'; g.font = 'bold 48px system-ui'; g.textAlign = 'center'; g.fillText('PUB QUIZ  ·  OPTICS ROUND', w / 2, 70);
     g.font = '30px system-ui'; g.textAlign = 'left';
     ['1. A 100 mm and a 400 mm lens: how far apart?', '2. What OD takes 2 W down to 1 mW?', '3. Which class is a 1 mW green pointer?', '4. Name the octopus.', '5. Where does the stray beam go?']
       .forEach((q, i) => g.fillText(q, 60, 150 + i * 70));
-    g.font = 'italic 24px system-ui'; g.fillText('Answers on the back of a beer mat, please', 60, 510); }) }), -1.8, 1.95, I.z1 + 0.02);
+    g.font = 'italic 24px system-ui'; g.fillText('Answers on the back of a beer mat, please', 60, 510); }) }), I.x1 - 0.02, 1.95, -16.9, -Math.PI / 2);
 }
 // ── fog where every road leads away
 const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, op: { value: 0.6 } },
@@ -968,7 +1038,7 @@ const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, 
       vec2 p = vUv * vec2(4.0, 2.5) + vec2(time * 0.03, time * 0.01);
       float c = n(p) * 0.5 + n(p * 2.1 + 3.7) * 0.3 + n(p * 4.3 - time * 0.05) * 0.2;
       float edge = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
-      gl_FragColor = vec4(vec3(0.88, 0.9, 0.92), clamp(op * (0.55 + 0.6 * c) * mix(1.0, edge, 0.6), 0.0, 1.0));
+      gl_FragColor = vec4(vec3(0.27, 0.28, 0.36), clamp(op * (0.55 + 0.6 * c) * mix(1.0, edge, 0.6), 0.0, 1.0));
     }` });
 const fogWalls = [];
 function fogWall(w, h, x, z, ry, k) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), fogMat.clone()); m.material.uniforms.op.value = k;
@@ -979,6 +1049,15 @@ for (const [i, k] of [[0, 0.45], [1, 0.7], [2, 0.95]]) {
   fogWall(7, 9, 12, -16.5 - i * 1.4, 0, k);                         // south down Kipling Street
 }
 fogWall(40, 14, 0, -34, 0, 0.9);                                    // and behind everything
+// it's evening: everything outdoors darkens, apart from things that glow and the inside of the pub
+{ const seen = new Map();
+  const dim = (m) => { if (!m || !m.isMeshStandardMaterial || m.userData.glow || m.userData.inside) return m;
+    if (!seen.has(m)) { const c = m.clone(); c.color.multiplyScalar(0.34); if (c.emissive) c.emissive.multiplyScalar(0.4); seen.set(m, c); } return seen.get(m); };
+  snowG.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let q = o; q && q !== snowG; q = q.parent) if (q === snow.pubIn) return;
+    o.material = Array.isArray(o.material) ? o.material.map(dim) : dim(o.material);
+  }); }
 
 // ── where you can walk (world x, z of your head): the lab, the doorway, the street, into the pub
 function headInLab(x, z) { return x > -2.85 && x < 2.85 && z > -2.85 && z < 2.85; }
@@ -988,8 +1067,10 @@ function walkable(x, z) {
   if (Math.abs(hinge.rotation.y) > 0.8 && x > -0.42 && x < 0.42 && z > -3.7 && z < -2.5) return true;     // through the lab door
   if (x > -14.5 && x < 14.5 && z > -14.7 && z < -3.45) return true;                                      // pavements and the road
   if (x > 6.3 && x < 9.8 && z > -22.4 && z < -14.5) return true;                                         // the beer garden
-  if (snow.pubDoorAng > 0.8 && Math.abs(x - SN.pubDoorX) < 0.42 && z > -15.7 && z < -14.4) return true;   // through the pub door
-  if (x > SN.pubX0 + 0.5 && x < SN.pubX1 - 0.5 && z > SN.pubBack + 2.7 && z < SN.pubFront - 0.5) return true;   // inside, in front of the bar
+  if (snow.pubDoorAng > 0.8 && x > -7.85 && x < -6.95 && z > -15.7 && z < -14.4) return true;            // the front door
+  if (snow.eastDoorAng > 0.8 && z > -21.82 && z < -20.98 && x > 5.3 && x < 6.6) return true;            // the garden door
+  if (x > SN.pubX0 + 0.45 && x < SN.pubX1 - 0.45 && z > SN.pubBack + 0.45 && z < SN.pubFront - 0.45)
+    return !PUB_BLOCKS.some(([x0, z0, x1, z1]) => x > x0 && x < x1 && z > z0 && z < z1);               // inside: not through walls or the bars
   return false;
 }
 // move the player by (dx, dz), sliding along whatever stops them
@@ -1019,9 +1100,9 @@ function desktopWalk(dt) {
 }
 
 // ── pints
-function pourPint(i, x) {
-  const old = snow.pints.find((p) => p.i === i); if (old) { snowG.remove(old.g); snow.pints.splice(snow.pints.indexOf(old), 1); }
-  const g = new THREE.Group(); g.position.set(x, 1.09, SN.pubBack + 0.25 + 2.0 + 0.22); snowG.add(g);
+function pourPint(i, x, z) {
+  const old = snow.pints.find((p) => Math.abs(p.g.position.x - x) < 0.01); if (old) { snow.pubIn.remove(old.g); snow.pints.splice(snow.pints.indexOf(old), 1); }
+  const g = new THREE.Group(); g.position.set(x, 1.09, z); snow.pubIn.add(g);
   const glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.1 });
   const pg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.16, 16, 1, true), glassM); pg.position.y = 0.08; g.add(pg);
   const beer = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 1, 16), std([0xb86a1c, 0x2a1408, 0xe0a83a, 0xc8801f, 0x7a2e12, 0xf0d070][i], 0, 0.3, { transparent: true, opacity: 0.92 }));
@@ -1071,7 +1152,12 @@ function updateSnowsfields(t, dt) {
   // the pub door opens as you walk up to it
   const nearPub = Math.hypot(head.x - SN.pubDoorX, head.z - SN.pubFront) < 2.4;
   snow.pubDoorAng += ((nearPub ? 1.45 : 0) - snow.pubDoorAng) * Math.min(1, dt * 4);
-  snow.pubDoorPivot.rotation.y = -snow.pubDoorAng;
+  snow.pubDoorPivot.rotation.y = snow.pubDoorAng;
+  const nearGarden = Math.hypot(head.x - SN.pubX1, head.z + 21.4) < 2.4;
+  snow.eastDoorAng += ((nearGarden ? 1.5 : 0) - snow.eastDoorAng) * Math.min(1, dt * 4);
+  snow.eastDoorPivot.rotation.y = snow.eastDoorAng;
+  const flick = Math.sin(t * 37) > 0.97 && Math.sin(t * 3.1) > 0.6 ? 0.45 : 1;      // the odd neon flicker
+  for (const n of snow.neon) n.material.opacity = flick * (0.92 + 0.08 * Math.sin(t * 9));
   const inPub = head.x > SN.pubX0 && head.x < SN.pubX1 && head.z < SN.pubFront - 0.2 && head.z > SN.pubBack;
   if (inPub !== snow.inPub) { snow.inPub = inPub; pubAmbience(inPub); }
   if (inPub && actx && snow.murmur && (snow.murmur.next -= dt) <= 0) { snow.murmur.next = 1.5 + Math.random() * 4; tone(2600 + Math.random() * 900, 0.05, 0, 0.03); tone(3400 + Math.random() * 600, 0.04, 0.05, 0.02); }
