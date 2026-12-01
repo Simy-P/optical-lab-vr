@@ -1027,6 +1027,243 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
       .forEach((q, i) => g.fillText(q, 60, 150 + i * 70));
     g.font = 'italic 24px system-ui'; g.fillText('Answers on the back of a beer mat, please', 60, 510); }) }), I.x1 - 0.02, 1.95, -16.9, -Math.PI / 2);
 }
+// ── The Miller's regulars, and the barman: ask for a beer, a glass of wine or a shot
+const PGEO = {
+  torso: new THREE.CapsuleGeometry(0.15, 0.3, 4, 10), head: new THREE.SphereGeometry(0.105, 14, 10),
+  thigh: new THREE.CapsuleGeometry(0.062, 0.3, 4, 8), upper: new THREE.CapsuleGeometry(0.048, 0.22, 4, 8), fore: new THREE.CapsuleGeometry(0.042, 0.2, 4, 8),
+  hand: new THREE.SphereGeometry(0.045, 8, 6), hair: new THREE.SphereGeometry(0.114, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), shoe: new THREE.BoxGeometry(0.1, 0.07, 0.22),
+  nose: new THREE.SphereGeometry(0.02, 6, 4), eye: new THREE.SphereGeometry(0.012, 6, 4),
+};
+const pmCache = new Map();
+const pm = (c) => { if (!pmCache.has(c)) pmCache.set(c, std(c, 0, 0.75)); return pmCache.get(c); };
+const SKIN = [0xf1c7a5, 0xe0a882, 0xc68863, 0x9c6644, 0x6e4529, 0xf5d5bd];
+const HAIR = [0x2b1d14, 0x5a3a1e, 0x9b6b3a, 0xd8b56a, 0x1a1a1a, 0x8a8a8a, 0xa0412a];
+const SHIRT = [0x2f5d8a, 0x8a2f3a, 0x3c6e47, 0xd9d4c2, 0x4a4a52, 0xc9a227, 0x6a3d8a, 0x1f2b3a, 0xb85a2a, 0x7fa3c4];
+const LEGS = [0x23314a, 0x2b2b2b, 0x5a4a3a, 0x3d4652, 0x6b5b45];
+const pick = (a) => a[(Math.random() * a.length) | 0];
+function makePerson({ seated = true, shirt = pick(SHIRT), legs = pick(LEGS), skin = pick(SKIN), hair = pick(HAIR), longHair = Math.random() < 0.4, apron = false } = {}) {
+  const g = new THREE.Group(), M = (geo, c) => new THREE.Mesh(geo, pm(c));
+  const hips = seated ? 0.5 : 0.95;
+  for (const s of [-1, 1]) {
+    const thigh = M(PGEO.thigh, legs), shin = M(PGEO.thigh, legs), shoe = M(PGEO.shoe, 0x1c1814);
+    if (seated) { thigh.rotation.x = Math.PI / 2; thigh.position.set(s * 0.1, hips, 0.17); shin.position.set(s * 0.1, 0.27, 0.36); shoe.position.set(s * 0.1, 0.035, 0.4); }
+    else { thigh.position.set(s * 0.1, hips - 0.24, 0); shin.position.set(s * 0.1, 0.27, 0); shoe.position.set(s * 0.1, 0.035, 0.04); }
+    g.add(thigh, shin, shoe);
+  }
+  const torso = M(PGEO.torso, shirt); torso.position.y = hips + 0.3; torso.scale.set(1.25, 1, 0.8); g.add(torso);
+  if (apron) { const a = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.7, 0.02), pm(0x1b1b1b)); a.position.set(0, hips - 0.05, 0.13); g.add(a); }
+  const head = new THREE.Group(); head.position.y = hips + 0.72; g.add(head);
+  head.add(M(PGEO.head, skin));
+  const hr = M(PGEO.hair, hair); hr.rotation.x = -0.25; hr.position.set(0, 0.01, -0.012); head.add(hr);
+  if (longHair) { const lh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.07), pm(hair)); lh.position.set(0, -0.09, -0.07); head.add(lh); }
+  const nose = M(PGEO.nose, skin); nose.position.set(0, -0.01, 0.105); head.add(nose);
+  for (const s of [-1, 1]) { const e = M(PGEO.eye, 0x151515); e.position.set(s * 0.038, 0.02, 0.094); head.add(e); }
+  const arms = [];
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Group(); sh.position.set(s * 0.21, hips + 0.5, 0); g.add(sh);
+    const up = M(PGEO.upper, shirt); up.position.y = -0.15; sh.add(up);
+    const el = new THREE.Group(); el.position.y = -0.3; sh.add(el);
+    const fo = M(PGEO.fore, skin); fo.position.y = -0.14; el.add(fo);
+    const hd = M(PGEO.hand, skin); hd.position.y = -0.28; el.add(hd);
+    arms.push({ sh, el, hand: hd });
+  }
+  return { g, head, arms, rest: seated ? [-0.45, -1.15] : [0, -0.2] };
+}
+function smallGlass(kind) {
+  const g = new THREE.Group(), glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false });
+  let liquid, full;
+  if (kind === 'wine') {
+    const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65), glassM); bowl.position.y = 0.16; g.add(bowl);
+    g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.1, 6), glassM)));
+    g.children[1].position.y = 0.06;
+    const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.004, 14), glassM); foot.position.y = 0.002; g.add(foot);
+    liquid = new THREE.Mesh(new THREE.SphereGeometry(0.041, 14, 8, 0, Math.PI * 2, Math.PI * 0.6, Math.PI * 0.4), std(0x6a0f1e, 0, 0.2, { transparent: true, opacity: 0.92 }));
+    liquid.position.y = 0.16; full = 1; g.add(liquid);
+  } else if (kind === 'shot') {
+    const sg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.02, 0.06, 12, 1, true), glassM); sg.position.y = 0.03; g.add(sg);
+    liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.018, 1, 12), std(0xe3b24a, 0, 0.2, { transparent: true, opacity: 0.9 })); full = 0.045; g.add(liquid);
+  } else {
+    const pg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.16, 16, 1, true), glassM); pg.position.y = 0.08; g.add(pg);
+    liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 1, 16), std(0xc8801f, 0, 0.3, { transparent: true, opacity: 0.92 })); full = 0.15; g.add(liquid);
+    const headM = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.043, 0.018, 16), std(0xf4ecd8, 0, 0.9)); g.add(headM); g.userData.foam = headM;
+  }
+  g.userData.liquid = liquid; g.userData.full = full; g.userData.kind = kind;
+  setLevel(g, 1);
+  return g;
+}
+function setLevel(g, k) {
+  const { liquid, full, kind, foam } = g.userData; g.userData.level = k;
+  if (kind === 'wine') { liquid.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * k)); liquid.visible = k > 0.02; return; }
+  const h = Math.max(full * k, 0.0005); liquid.scale.y = h; liquid.position.y = h / 2 + 0.004; liquid.visible = k > 0.02;
+  if (foam) { foam.position.y = h + 0.012; foam.visible = k > 0.05; }
+}
+const pub = { drunk: 0, saidBlur: false, people: [], barman: null, state: 'idle', timer: 0, order: null, drinks: [], served: 0, bubble: null, bubbleT: 0, greeted: false, menu: null };
+{
+  const root = snow.pubIn, add = (o, x, y, z, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; root.add(o); return o; };
+  // who's sitting where: round tables (chairs either side) and the banquette
+  const TABLES = [[-1.15, -16.2], [1.15, -16.2], [3.45, -16.2], [5.0, -17.6], [-9.0, -21.8], [-9.0, -23.0], [-2.0, -21.0], [0.5, -20.6]];
+  const SEATS = [];
+  for (const [x, z] of TABLES) { SEATS.push([x - 0.6, z, Math.PI / 2, x, z]); SEATS.push([x + 0.6, z, -Math.PI / 2, x, z]); }
+  for (const x of [3.1, 4.15, 5.2]) { SEATS.push([x, -23.4, 0, x, -22.6]); SEATS.push([x, -21.9, Math.PI, x, -22.6]); }
+  const skip = new Set([1, 6, 9, 13, 18]);                        // leave a few seats free
+  SEATS.forEach(([x, z, ry, tx, tz], i) => {
+    if (skip.has(i)) return;
+    const p = makePerson({ seated: true }); add(p.g, x, 0, z, ry);
+    const [a, b] = p.rest; for (const arm of p.arms) { arm.sh.rotation.x = a; arm.el.rotation.x = b; }
+    p.arms[0].sh.rotation.z = 0.12; p.arms[1].sh.rotation.z = -0.12;
+    const drink = smallGlass(Math.random() < 0.6 ? 'beer' : Math.random() < 0.6 ? 'wine' : 'shot'); p.arms[1].hand.add(drink);
+    drink.position.set(0, -0.02, 0.0); drink.rotation.x = Math.PI / 2 - b - a;     // held upright-ish
+    setLevel(drink, 0.3 + Math.random() * 0.7);
+    pub.people.push({ ...p, sip: 4 + Math.random() * 12, sipT: -1, look: Math.random() * 6, talk: Math.random() * 10, drink });
+  });
+  // two regulars standing at the bar
+  for (const [x, ry] of [[-6.6, 0.25], [-5.4, -0.3]]) {
+    const p = makePerson({ seated: false }); add(p.g, x, 0, -21.9, Math.PI + ry);
+    for (const arm of p.arms) { arm.sh.rotation.x = -0.5; arm.el.rotation.x = -1.2; }
+    const drink = smallGlass('beer'); p.arms[1].hand.add(drink); drink.position.set(0, -0.02, 0); drink.rotation.x = Math.PI / 2 - 1.7;
+    pub.people.push({ ...p, sip: 3 + Math.random() * 8, sipT: -1, look: Math.random() * 6, talk: 0, drink, standing: true });
+  }
+  // the barman, behind the long bar, in a black apron
+  const b = makePerson({ seated: false, shirt: 0xeeeeea, legs: 0x1b1b1b, hair: 0x2b1d14, longHair: false, apron: true });
+  add(b.g, -1.0, 0, -23.18, 0);
+  pub.barman = b;
+  // his speech bubble
+  const c = document.createElement('canvas'); c.width = 768; c.height = 220;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  pub.bubble = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.34), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+  pub.bubble.renderOrder = 7; pub.bubble.visible = false; root.add(pub.bubble); pub.bubble.userData.canvas = c;
+  // the order menu, propped on the counter in front of him
+  const menu = new THREE.Group(); root.add(menu); menu.visible = false; pub.menu = menu;
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ map: canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#1b1d1c'; g.fillRect(0, 0, w, h); g.strokeStyle = '#6a4528'; g.lineWidth = 12; g.strokeRect(0, 0, w, h);
+    g.fillStyle = '#ecebe3'; g.textAlign = 'center'; g.font = 'bold 30px "Comic Sans MS", "Segoe Print", cursive'; g.fillText('What\'ll it be?', w / 2, 40); }) }));
+  menu.add(board);
+  [['beer', 'Pint of beer', '#c8801f'], ['wine', 'Glass of wine', '#8a1f2e'], ['shot', 'A shot', '#e3b24a']].forEach(([id, label, col], i) => {
+    const btn = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), new THREE.MeshBasicMaterial({ map: canvasTexture(400, 96, (g, w, h) => {
+      g.fillStyle = '#2b2e31'; g.beginPath(); g.roundRect(4, 4, w - 8, h - 8, 20); g.fill(); g.strokeStyle = col; g.lineWidth = 6; g.stroke();
+      g.fillStyle = '#f2efe6'; g.textAlign = 'center'; g.font = 'bold 44px system-ui, sans-serif'; g.fillText(label, w / 2, 64); }) }));
+    btn.position.set(0, 0.12 - i * 0.15, 0.005); menu.add(btn);
+    btn.userData.onClick = () => orderDrink(id); clickables.push(btn);
+  });
+}
+function barmanSays(text, secs = 4.5) {
+  const c = pub.bubble.userData.canvas, g = c.getContext('2d'), W = c.width, H = c.height;
+  g.clearRect(0, 0, W, H); g.fillStyle = 'rgba(250,248,240,0.96)'; g.beginPath(); g.roundRect(6, 6, W - 12, H - 40, 34); g.fill();
+  g.beginPath(); g.moveTo(W / 2 - 24, H - 36); g.lineTo(W / 2, H - 4); g.lineTo(W / 2 + 24, H - 36); g.fill();
+  g.fillStyle = '#1c1c1c'; g.textAlign = 'center'; g.font = 'bold 40px system-ui, sans-serif';
+  const words = text.split(' '); let line = '', lines = [];
+  for (const w of words) { if (g.measureText(line + w).width > W - 70) { lines.push(line); line = ''; } line += w + ' '; } lines.push(line);
+  lines.slice(0, 3).forEach((l, i, a) => g.fillText(l.trim(), W / 2, (H - 34) / 2 + 14 + (i - (a.length - 1) / 2) * 46));
+  pub.bubble.material.map.needsUpdate = true; pub.bubble.visible = true; pub.bubbleT = secs;
+}
+const ORDER_SAY = {
+  beer: ['A pint of the Focal Point, coming up.', 'Pint of Dark Matter? Good choice, nobody can see it either.', 'One pint. Collimated, obviously.'],
+  wine: ['Red? From the good box.', 'One glass of red. Very refined, for a laser person.', 'Wine it is. Large, I assume.'],
+  shot: ['A shot? Brave. Index-matched tequila it is.', 'One shot. Down in one, no realigning.', 'Shot of the house special: the Rear Port.'],
+};
+const SERVED_SAY = ['There you go.', 'Enjoy!', 'There you are. Mind the stairs.', 'That\'s you.'];
+function orderDrink(kind) {
+  if (pub.state !== 'idle') return;
+  pub.served++;
+  const extra = pub.served === 4 ? ' That\'s your fourth. Aren\'t you meant to be aligning something?' : pub.served === 7 ? ' Last one. Your supervisor was in asking for you.' : '';
+  if (pub.served > 7) { barmanSays('I think you\'ve had enough. Go and align a laser.'); return; }
+  barmanSays(pick(ORDER_SAY[kind]) + extra, extra ? 6 : 3.5);
+  pub.state = 'pouring'; pub.timer = 2.2; pub.order = kind; tone(520, 0.05);
+}
+function serveDrink(kind) {
+  if (pub.drinks.length >= 4) { const old = pub.drinks.shift(); old.parent?.remove(old); }
+  const d = smallGlass(kind);
+  const slot = pub.drinks.length;
+  d.position.set(THREE.MathUtils.clamp(pub.barman.g.position.x + 0.3 + slot * 0.17, -4.2, 2.25), 1.08, -22.5);   // beside the order board
+  snow.pubIn.add(d); pub.drinks.push(d);
+  setLevel(d, 0); d.userData.fill = 0;
+  const drink = () => { if (d.userData.drinking || (d.userData.level ?? 0) < 0.05) return; d.userData.drinking = true; gulp(kind); };
+  d.traverse((m) => { if (m.isMesh) { m.userData.onClick = drink; clickables.push(m); } });
+  if (kind === 'beer') pourSound();
+  else tone(kind === 'wine' ? 380 : 700, 0.12);
+  barmanSays(pick(SERVED_SAY) + ' Point at it to drink.', 3);
+}
+function gulp(kind) {
+  if (!actx) return;
+  const n = kind === 'shot' ? 1 : 4;
+  for (let i = 0; i < n; i++) { const t = i * 0.38; tone(140 - i * 6, 0.12, t, 0.12); tone(90, 0.08, t + 0.06, 0.08); }
+}
+function updatePubPeople(t, dt, head) {
+  if (!snow.inPub && !pub.bubble.visible) { pub.menu.visible = false; }
+  // regulars: a sip now and then, a glance about, a bit of chat
+  for (const p of pub.people) {
+    p.sip -= dt;
+    if (p.sip <= 0 && p.sipT < 0) { p.sipT = 0; p.sip = 6 + Math.random() * 14; }
+    const [a, b] = p.standing ? [-0.5, -1.2] : p.rest;
+    const arm = p.arms[1];
+    if (p.sipT >= 0) {
+      p.sipT += dt; const u = p.sipT < 0.7 ? p.sipT / 0.7 : p.sipT < 1.6 ? 1 : Math.max(0, 1 - (p.sipT - 1.6) / 0.7);
+      arm.sh.rotation.x = a + (-1.05 - a) * u; arm.el.rotation.x = b + (-2.35 - b) * u;
+      p.drink.rotation.x = Math.PI / 2 - arm.el.rotation.x - arm.sh.rotation.x - u * 0.5;
+      p.head.rotation.x = -0.25 * u;
+      if (p.sipT > 2.3) p.sipT = -1;
+    } else { p.head.rotation.y = Math.sin(t * 0.3 + p.look) * 0.5; p.head.rotation.x = Math.sin(t * 0.7 + p.look) * 0.05; }
+  }
+  // the barman: slides along to face you, pours, chats
+  const B = pub.barman, nearBar = snow.inPub && head.z < -19.3 && head.x > -4.6 && head.x < 2.6;
+  const targetX = nearBar ? THREE.MathUtils.clamp(head.x, -4.0, 2.0) : -1.0;
+  if (pub.state === 'idle') B.g.position.x += (targetX - B.g.position.x) * Math.min(1, dt * 1.6);
+  const face = Math.atan2(head.x - B.g.position.x, head.z - B.g.position.z);
+  let yaw = nearBar ? THREE.MathUtils.clamp(face, -1.2, 1.2) : 0;
+  if (pub.state === 'pouring') {
+    pub.timer -= dt; yaw = pub.timer > 1.1 ? Math.PI : 0;                          // turns to the back bar, then back to you
+    B.arms[1].sh.rotation.x = pub.timer > 1.1 ? -1.3 : -0.6; B.arms[1].el.rotation.x = -0.4;
+    if (pub.timer <= 0) { pub.state = 'idle'; serveDrink(pub.order); }
+  } else { B.arms[1].sh.rotation.x = -0.35 + Math.sin(t * 3) * 0.08; B.arms[1].el.rotation.x = -1.1 + Math.cos(t * 3) * 0.15; B.arms[0].sh.rotation.x = -0.3; B.arms[0].el.rotation.x = -1.2; }
+  B.g.rotation.y += (yaw - B.g.rotation.y) * Math.min(1, dt * 6);
+  if (nearBar && !pub.greeted) { pub.greeted = true; barmanSays('Evening! What can I get you?'); }
+  if (!snow.inPub) pub.greeted = false;
+  // the order board sits on the counter between you and him
+  pub.menu.visible = nearBar && pub.state === 'idle';
+  if (pub.menu.visible) { pub.menu.position.set(Math.max(-4.1, B.g.position.x - 0.55), 1.42, -22.42); pub.menu.lookAt(head.x, 1.45, head.z); }
+  // his bubble floats over his head
+  if (pub.bubble.visible) {
+    pub.bubbleT -= dt; pub.bubble.position.set(B.g.position.x, 2.05, B.g.position.z + 0.1); pub.bubble.lookAt(head);
+    if (pub.bubbleT <= 0) pub.bubble.visible = false;
+  }
+  // drinks: fill as they're poured, empty as you drink them
+  for (const d of pub.drinks) {
+    if (d.userData.fill < 1) { d.userData.fill = Math.min(1, d.userData.fill + dt / (d.userData.kind === 'beer' ? 2.2 : 0.8)); setLevel(d, d.userData.fill); }
+    else if (d.userData.drinking) {
+      const k = Math.max(0, d.userData.level - dt / (d.userData.kind === 'shot' ? 0.4 : 1.6)); setLevel(d, k);
+      if (k <= 0) { d.userData.drinking = false; pub.drunk += d.userData.kind === 'shot' ? 1.3 : 1;
+        if (pub.drunk >= 2 && !pub.saidBlur) { pub.saidBlur = true; barmanSays('Steady on. Everything going a bit soft round the edges?', 4.5); } }
+    }
+  }
+}
+
+// a couple of drinks in and the world goes soft: a hazy smear over your view in the headset
+// (it never moves your view, so it won't make you feel ill), a real blur on the desktop. It wears off.
+const hazeTex = canvasTexture(512, 256, (g, w, h) => {
+  g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * w, y = Math.random() * h, r = 20 + Math.random() * 60, warm = Math.random() < 0.5;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r); grad.addColorStop(0, warm ? 'rgba(255,230,190,0.22)' : 'rgba(235,235,245,0.2)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+});
+hazeTex.wrapS = THREE.RepeatWrapping;
+const hazeShells = [0.24, 0.26].map((r, i) => {
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 16), new THREE.MeshBasicMaterial({ map: hazeTex, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false, toneMapped: false }));
+  m.renderOrder = 999 + i; m.visible = false; camera.add(m); return m;
+});
+function updateTipsy(t, dt) {
+  pub.drunk = Math.max(0, pub.drunk - dt / 120);                              // two minutes per drink to wear off
+  const k = THREE.MathUtils.clamp((pub.drunk - 1.5) / 3, 0, 1);
+  if (!k) pub.saidBlur = pub.drunk >= 2;
+  hazeShells.forEach((m, i) => {
+    m.visible = k > 0.01; m.material.opacity = k * (i ? 0.35 : 0.5);
+    m.rotation.set(Math.sin(t * 0.31 + i) * 0.25 * k, t * (i ? -0.05 : 0.07) + Math.sin(t * 0.5) * 0.4 * k, Math.sin(t * 0.43 + i * 2) * 0.2 * k);
+  });
+  const el = renderer.domElement, f = !renderer.xr.isPresenting && k > 0.01 ? `blur(${(k * 3.5 + Math.sin(t * 1.3) * k * 0.8).toFixed(2)}px)` : '';
+  if (el.style.filter !== f) el.style.filter = f;
+}
+
 // ── fog where every road leads away
 const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, op: { value: 0.6 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -1140,6 +1377,7 @@ const SNOW_SAY = [
 ];
 let snowSeen = 0;
 function updateSnowsfields(t, dt) {
+  updateTipsy(t, dt);
   const doorOpen = Math.abs(hinge.rotation.y) > 0.01;
   const head = renderer.xr.isPresenting ? camera.getWorldPosition(V()) : camera.position;
   snow.outsideLab = outside === 'snowsfields' && !headInLab(head.x, head.z) && head.z < -2.9;
@@ -1161,6 +1399,7 @@ function updateSnowsfields(t, dt) {
   const inPub = head.x > SN.pubX0 && head.x < SN.pubX1 && head.z < SN.pubFront - 0.2 && head.z > SN.pubBack;
   if (inPub !== snow.inPub) { snow.inPub = inPub; pubAmbience(inPub); }
   if (inPub && actx && snow.murmur && (snow.murmur.next -= dt) <= 0) { snow.murmur.next = 1.5 + Math.random() * 4; tone(2600 + Math.random() * 900, 0.05, 0, 0.03); tone(3400 + Math.random() * 600, 0.04, 0.05, 0.02); }
+  updatePubPeople(t, dt, head);
   for (const p of snow.pints) { if (p.t < 1) { p.t = Math.min(1, p.t + dt / 2.6);
     const lvl = 0.15 * p.t; p.beer.scale.y = Math.max(lvl, 0.001); p.beer.position.y = lvl / 2 + 0.004; p.head.position.y = lvl + 0.012; p.head.visible = p.t > 0.2; } }
 }
@@ -6331,7 +6570,7 @@ renderer.xr.addEventListener('sessionend', () => {
 const clock = new THREE.Clock();
 setMode(location.hash === '#lava' ? 'lava' : 'normal');
 loadLevel(0); showTitle();
-window.lab = { snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
+window.lab = { pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
 
 let frameError = null;
 function reportError(e) {
