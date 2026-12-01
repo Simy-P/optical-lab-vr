@@ -37,7 +37,7 @@
     <p><b>0 · Safety</b> is a laser safety induction: close the door, switch on the warning lamp, pick the right goggles from the rack, find the stray reflection, measure the power, classify the laser, dump the beam and close the shutter. Do anything unsafe (shutter open too early, no or wrong goggles, a hand or your eye in the beam) and everything stops: you're back at the start and the supervisor tells you exactly what you did wrong. Finish to get a certificate. Tick <b>Extreme safety</b> on the main menu and the beam does real damage: look into it and it burns a permanent dark patch into that eye where it hit the retina; put a hand in a beam over 1 W and whatever was in it (fingertip, finger, or the whole hand) comes off and falls on the floor; and wherever a beam ends on something black (a rucksack, a box of old mounts, a mount) it catches fire. Injuries last until you go back to the menu.</p>
     <p>Three stages: <b>1 · Mirrors</b> (steer the beam), <b>2 · Lenses</b> (expand and collimate the beam to fill the new objective's back aperture; lenses and curved mirrors centre themselves on the beam when you let go, and the beam's real width is drawn as it focuses and expands), <b>3 · Alignment</b> (two irises fixed on the microscope axis: the expanded beam must pass through the middle of both, so it arrives on axis and square), and <b>4 · Experiments</b>: adaptive optics. Build a closed-loop AO system from a 37-actuator deformable mirror, a 50:50 beamsplitter and a 15×15 Shack–Hartmann wavefront sensor: expand the beam onto the DM, relay the DM onto the microscope pupil, and send the light returning from the sample (the guide star) back through the DM to the sensor, which must also be conjugate to the DM. The AO controller (back left of the table) shows the spots, the measured wavefront and the actuators, with Flat, Calibrate, Loop and gain buttons, and sets the phase plate's aberration (astigmatism, coma, trefoil, spherical or random) and size. Aberrations also come from tilted lenses and from the sample itself, which gets worse the deeper you focus into the spheroid. What's left uncorrected shapes the image through the real point spread function, worked out from the residual wavefront by Fourier transform (confocal: excitation PSF × pinhole-filtered detection PSF) at 3×3 points across the field, so a DM that isn't conjugate to the pupil corrects the centre but not the edges. The beads sample (zoomed to a 20 µm field) draws every bead with the PSF at its own defocus: focus through astigmatic beads and watch the lines flip, or look for comet tails (coma), three-lobed spots (trefoil) and haloes (spherical). The AO controller shows the PSF too. <b>AO Bench</b> is the same kit with no checklist. <b>Holographic Beamlets</b>: a phase-only SLM (1920×1080 LCOS, 8 µm pixels, 8-bit) splits the beam into an array of beamlets on a white screen. The SLM controller runs Gerchberg–Saxton or weighted GS (on the real beam on the SLM, in the background) and shows the SLM phase, the simulated focal plane and the convergence; pick a pattern (grids, a line, a ring, KCL, random), its spacing, and the blazed grating that moves the pattern off the zero order. Where the beamlets land comes from the traced optics: at a Fourier plane, or an image of it, they're sharp dots; elsewhere each one is smeared by the beam size. Light the SLM within 10° of normal (a splitter in front of it gives 0°), or the zero order grows. <b>SLM Bench</b> is the open version. Both have ⚙ Auto setup. Two labs: the normal lab, and <b>The Floor is Lava</b>, where the volcanology lab next door has sprung a leak. Stay on the stepping stones; the optical table is lava proof.</p>
     <p><b>Quest:</b> <kbd>ENTER VR</kbd>. Point at the wall panel and pull the trigger to choose a game. Either hand grabs with grip or trigger: reach in and pick a part up to lift, tilt and carry it (or pass it to your other hand), and when you let go it drops back onto the table, upright, on the nearest grid spot and snap angle. Point at a part to slide it along the table from a distance. Let go of the trigger to point your index finger and you can press the buttons on the laser controller, the microscope pad and the wall panel by pushing them. While holding a part at a distance: twist your wrist to turn it, <kbd>A</kbd>/<kbd>X</kbd> and <kbd>B</kbd>/<kbd>Y</kbd> turn it one step, the thumbstick slides it (lenses and curved mirrors creep slowly, for fine focusing), and clicking the thumbstick changes the rotation snap (free, 1°, 5°, 15°, 45°; also on the wall panel; 5° to start). Put a part back in the tray to remove it. When the light is in, the monitor shows a live confocal image: grab the focus knobs on the microscope's right side and move your hand up or down to focus through the sample (big knob coarse, small knob fine), switch between confocal and widefield, set the pinhole and change the sample with the buttons under the monitor, and use the joystick to move the stage. The box beside the laser tunes it from 350 to 1064 nm; UV and IR beams are invisible, so pick up a detector card from the rack next to it and hold it in the beam to see where it goes, or pick up the IR viewer next to the controller and hold it to your eye: UV and near-IR beams show up green through it. Walking: the left stick moves you the way you're looking and the right stick turns (smooth by default). On the wall panel's title screen you can switch to snap turning (45° or 30°), swap the sticks, and set your eye height (1.75 m to start; 1.6, 1.9, or your real height).</p>
-    <p><b>Desktop:</b> click the panel buttons; drag parts; mouse wheel over a part turns it one snap step, 5° to start (<kbd>Shift</kbd> for 1°; change the snap on the wall panel); drag the joystick; drag a focus knob up/down or use the mouse wheel over it to focus; click the buttons under the monitor; the box beside the laser changes its wavelength (350–1064 nm; UV and IR beams are invisible: drag a detector card from the rack into the beam to find them, or press <kbd>V</kbd> to look through the IR viewer); <kbd>[</kbd>/<kbd>]</kbd> nudge the lens or curved mirror under the mouse 1 mm along its axis (<kbd>Shift</kbd> for 5 mm); drag empty space to orbit; <kbd>M</kbd> returns to the main menu.</p>
+    <p><b>Desktop:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys walk you about (useful if the door ever opens somewhere unexpected); click the panel buttons; drag parts; mouse wheel over a part turns it one snap step, 5° to start (<kbd>Shift</kbd> for 1°; change the snap on the wall panel); drag the joystick; drag a focus knob up/down or use the mouse wheel over it to focus; click the buttons under the monitor; the box beside the laser changes its wavelength (350–1064 nm; UV and IR beams are invisible: drag a detector card from the rack into the beam to find them, or press <kbd>V</kbd> to look through the IR viewer); <kbd>[</kbd>/<kbd>]</kbd> nudge the lens or curved mirror under the mouse 1 mm along its axis (<kbd>Shift</kbd> for 5 mm); drag empty space to orbit; <kbd>M</kbd> returns to the main menu.</p>
   </div>
 </div>
 
@@ -336,7 +336,7 @@ doorPanel.position.set(-0.597, 1.047, -0.022); hinge.add(doorPanel);
   } }
 const DOOR_OPEN = 88 * DEG;            // swings in, into the lab
 const labDoor = { target: 0 };          // shut: it says EXIT, after all
-doorPanel.userData.onClick = () => { labDoor.target = labDoor.target === 0 ? DOOR_OPEN : 0; tone(220, 0.15); };
+doorPanel.userData.onClick = () => { labDoor.target = labDoor.target === 0 ? DOOR_OPEN : 0; tone(220, 0.15); if (labDoor.target) doorOpenRequested(); };
 clickables.push(doorPanel);
 // LASER IN USE lamp above the door, and its switch beside the door
 const lampCanvas = document.createElement('canvas'); lampCanvas.width = 512; lampCanvas.height = 144;
@@ -695,20 +695,409 @@ const whale = new THREE.Group();
   const fin = new THREE.Mesh(new THREE.ConeGeometry(0.6, 2.4, 3), dark); fin.position.set(1.5, -1.2, 1.2); fin.rotation.set(0.9, 0, 0.4); whale.add(fin); }
 whale.position.set(-60, 10, -40); abyss.add(whale);
 
-// What's behind the door is decided as it starts to open: normally the department corridor, but
-// open it a second time and... Doris. Never during the safety induction: that's the corridor.
-let outside = 'corridor', doorOpens = 0, wasOpen = false;
+
+// ───────────────────────── Snowsfields: the street outside, and The Miller ─────────────────────────
+// Once Doris has been unlocked, 1 opening in 15 the EXIT door gives onto Snowsfields instead: the street,
+// the pub across the road, and fog where every road leads away. You can walk out, cross the road and go in.
+const snowG = new THREE.Group(); snowG.visible = false; scene.add(snowG);
+const SN = { pubDoorX: -2.1, pubFront: -15.0, pubBack: -23.0, pubX0: -4.0, pubX1: 6.0, roadZ0: -5.5, roadZ1: -12.0, X: 17 };
+const snow = { active: false, inPub: false, outsideLab: false, pubDoorAng: 0, pints: [], murmur: null, saidHello: false };
+function canvasTexture(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  return t;
+}
+const noiseFill = (g, w, h, base, n, a, sz = 3) => { g.fillStyle = base; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) { const v = Math.random(); g.fillStyle = `rgba(${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${v > 0.5 ? 255 : 0},${a * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 1 + Math.random() * sz, 1 + Math.random() * sz); } };
+const snAdd = (m, x, y, z, parent = snowG) => { m.position.set(x, y, z); parent.add(m); return m; };
+const snBox = (w, h, d, mat, x, y, z, parent) => snAdd(new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat), x, y, z, parent);
+const snPlane = (w, h, mat, x, y, z, ry = 0, parent) => { const m = snAdd(new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat), x, y, z, parent); m.rotation.y = ry; return m; };
+const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, roughness: 0.9, ...extra });
+{
+  // ── materials
+  const asphalt = std(0xffffff, 0, 0.95, { map: canvasTexture(256, 256, (g, w, h) => noiseFill(g, w, h, '#3c3e41', 5000, 0.18, 2), [10, 3]) });
+  const paving = std(0xffffff, 0, 0.9, { map: canvasTexture(256, 256, (g, w, h) => { noiseFill(g, w, h, '#a8a7a1', 3000, 0.12, 2);
+    g.strokeStyle = 'rgba(70,70,65,0.55)'; g.lineWidth = 2; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, h); g.stroke(); g.beginPath(); g.moveTo(0, i * 64); g.lineTo(w, i * 64); g.stroke(); } }, [16, 1.5]) });
+  const kerbM = std(0xb9b8b2, 0, 0.85);
+  const brick = (tint = '#8a5a43', rep = [6, 4]) => std(0xffffff, 0, 0.9, { map: canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#c9c3b6'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 16; r++) for (let c = -1; c < 9; c++) {
+      const x = c * 32 + (r % 2) * 16, y = r * 16, v = 0.85 + Math.random() * 0.3;
+      const col = new THREE.Color(tint).multiplyScalar(v); g.fillStyle = '#' + col.getHexString(); g.fillRect(x + 1, y + 1, 30, 14);
+    } }, rep) });
+  const red = std(0x9b2b2c, 0, 0.75), redPanels = std(0xffffff, 0, 0.75, { map: canvasTexture(256, 256, (g, w, h) => {
+    g.fillStyle = '#9b2b2c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(60,10,10,0.45)'; g.lineWidth = 3;
+    for (let x = 0; x <= w; x += 64) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
+    for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(40,10,10,0.25)'; g.fillRect(Math.random() * w, Math.random() * h, 10, 4); } }, [4, 1]) });
+  const cream = std(0xe9e1cc, 0, 0.85), darkBand = std(0x2a2523, 0, 0.6), frameM = std(0xe9e3d2, 0, 0.6);
+  const glass = std(0x1c2630, 0.6, 0.15), wood = std(0x5b3b24, 0, 0.7), woodDark = std(0x3a2414, 0, 0.6), black = std(0x141414, 0.3, 0.5);
+  const leaf = std(0x4f7a32, 0, 0.9), bark = std(0x5a4a3a, 0, 1);
+  const H = 0;   // pavement level = lab floor
+
+  // ── the sky: flat London overcast
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'varying vec3 vD; void main(){ float y = clamp(vD.y, 0.0, 1.0); gl_FragColor = vec4(mix(vec3(0.80,0.82,0.84), vec3(0.62,0.66,0.71), y), 1.0); }' }));
+  sky.renderOrder = -10; snAdd(sky, 0, 0, -12);
+
+  // ── our building's front (the lab door opens onto the pavement)
+  const facadeM = brick('#8c6a55', [14, 4]);
+  snBox(19.4, 12, 0.3, facadeM, -10.3, 6, -3.36); snBox(19.4, 12, 0.3, facadeM, 10.3, 6, -3.36);
+  snBox(1.2, 9.9, 0.3, brick('#8c6a55', [1, 3.3]), 0, 7.05, -3.36);             // above the door
+  for (const x of [-15, -11, -7, -3.5, 3.5, 7, 11, 15]) for (const y of [4.6, 8]) {
+    snBox(1.6, 1.8, 0.05, glass, x, y, -3.53); snBox(1.8, 0.1, 0.12, frameM, x, y - 0.95, -3.55);
+  }
+  const labSign = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 0.3), new THREE.MeshBasicMaterial({ map: canvasTexture(512, 110, (g, w, h) => {
+    g.fillStyle = '#1f3b63'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = 'bold 54px system-ui, sans-serif'; g.fillText('OPTICAL LAB', w / 2, 62);
+    g.font = '28px system-ui, sans-serif'; g.fillText('Please close the door: mind the octopus', w / 2, 98); }) }));
+  labSign.rotation.y = Math.PI; snAdd(labSign, 0, 2.45, -3.52);
+
+  // ── ground: our pavement, the road, the far pavement
+  const ground = (w, d, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.receiveShadow = true; return snAdd(m, x, y, z); };
+  ground(40, 2.1, paving, 0, H, -4.55);
+  ground(40, SN.roadZ0 - SN.roadZ1, asphalt, 0, H - 0.12, (SN.roadZ0 + SN.roadZ1) / 2);
+  ground(40, 3.0, paving, 0, H, -13.5);
+  ground(4, 30, asphalt, 12, H - 0.12, -27);                                     // Kipling Street, heading south into the fog
+  snBox(40, 0.14, 0.18, kerbM, 0, H - 0.05, SN.roadZ0 + 0.09); snBox(40, 0.14, 0.18, kerbM, 0, H - 0.05, SN.roadZ1 - 0.09);
+  // markings: double yellows both sides, dashed centre line, the cycle lane, and the street's name
+  const paint = (w, d, color, x, z, rot = 0) => { const m = ground(w, d, decal(null, { color, transparent: false, depthWrite: true }), x, H - 0.115, z); m.rotation.z = rot; return m; };
+  for (const z of [SN.roadZ0 - 0.35, SN.roadZ0 - 0.5, SN.roadZ1 + 0.35, SN.roadZ1 + 0.5]) paint(40, 0.09, 0xe8c21a, 0, z);
+  for (let x = -19; x < 19; x += 3) paint(1.6, 0.12, 0xeeeeea, x + 0.8, (SN.roadZ0 + SN.roadZ1) / 2);
+  paint(40, 0.12, 0xeeeeea, 0, SN.roadZ1 + 1.6);                                 // cycle lane line
+  const roadText = (txt, x, z, rot, wpx = 1024) => ground(txt.length * 0.55, 1.1, decal(canvasTexture(wpx, 128, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(240,240,236,0.92)'; g.font = 'bold 110px Arial Narrow, Arial, sans-serif'; g.textAlign = 'center'; g.fillText(txt, w / 2, 104); })), x, H - 0.11, z).rotation.y = rot;
+  roadText('SNOWSFIELDS', -11, -7.0, 0);
+  roadText('C14', 4.0, SN.roadZ1 + 0.85, 0, 256);
+  const bike = ground(1.3, 0.8, decal(canvasTexture(256, 160, (g, w, h) => {
+    g.clearRect(0, 0, w, h); g.strokeStyle = 'rgba(240,240,236,0.92)'; g.lineWidth = 9;
+    g.beginPath(); g.arc(60, 105, 40, 0, 7); g.stroke(); g.beginPath(); g.arc(196, 105, 40, 0, 7); g.stroke();
+    g.beginPath(); g.moveTo(60, 105); g.lineTo(110, 45); g.lineTo(170, 45); g.lineTo(196, 105); g.moveTo(110, 45); g.lineTo(128, 105); g.lineTo(170, 45); g.moveTo(100, 30); g.lineTo(125, 30); g.stroke(); })), 7.2, H - 0.11, SN.roadZ1 + 0.85);
+
+  // ── The Miller: a red-clad pub block (HOOPLA! IMPRO) and a brick block on its west side
+  const P = SN, ph = 3.4, top = 7.2;
+  // the ground floor walls are separate so the inside is real; the door gap is at pubDoorX
+  const dx0 = P.pubDoorX - 0.5, dx1 = P.pubDoorX + 0.5, fz = P.pubFront - 0.125;
+  snBox(dx0 - P.pubX0, ph, 0.25, cream, (P.pubX0 + dx0) / 2, ph / 2, fz);
+  snBox(P.pubX1 - dx1, ph, 0.25, cream, (dx1 + P.pubX1) / 2, ph / 2, fz);
+  snBox(1.0, ph - 2.25, 0.25, cream, P.pubDoorX, 2.25 + (ph - 2.25) / 2, fz);
+  snBox(P.pubX1 - P.pubX0, ph, 0.25, cream, (P.pubX0 + P.pubX1) / 2, ph / 2, P.pubBack + 0.125);
+  snBox(0.25, ph, P.pubFront - P.pubBack, cream, P.pubX0 + 0.125, ph / 2, (P.pubFront + P.pubBack) / 2);
+  snBox(0.25, ph, P.pubFront - P.pubBack, cream, P.pubX1 - 0.125, ph / 2, (P.pubFront + P.pubBack) / 2);
+  // upper storey and roof: solid
+  snBox(P.pubX1 - P.pubX0 + 0.1, top - ph, P.pubFront - P.pubBack + 0.1, redPanels, (P.pubX0 + P.pubX1) / 2, ph + (top - ph) / 2, (P.pubFront + P.pubBack) / 2);
+  snBox(P.pubX1 - P.pubX0 + 0.3, 0.15, P.pubFront - P.pubBack + 0.3, std(0x3b3b3b, 0, 0.8), (P.pubX0 + P.pubX1) / 2, top + 0.07, (P.pubFront + P.pubBack) / 2);
+  // dark fascia with "the miller", and big white letters on the red cladding
+  snBox(P.pubX1 - P.pubX0 + 0.12, 0.65, 0.14, darkBand, (P.pubX0 + P.pubX1) / 2, ph - 0.3, P.pubFront + 0.02);
+  const letters = (txt, w, h, size) => new THREE.MeshStandardMaterial({ map: canvasTexture(1024, Math.round(1024 * h / w), (g, W, Hh) => {
+    g.clearRect(0, 0, W, Hh); g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.save(); g.translate(W / 2, Hh / 2); g.scale(0.82, 1); g.font = `bold ${size}px Impact, "Arial Narrow", Arial, sans-serif`; g.fillText(txt, 0, 6); g.restore(); }), transparent: true, roughness: 0.8 });
+  snPlane(7.4, 2.4, letters('HOOPLA!', 7.4, 2.4, 300), 0.9, 5.35, P.pubFront + 0.06);
+  snPlane(6.6, 2.2, letters('IMPRO', 6.6, 2.2, 300), P.pubX1 + 0.06, 5.35, (P.pubFront + P.pubBack) / 2, Math.PI / 2);
+  const millerTxt = (bg) => new THREE.MeshBasicMaterial({ map: canvasTexture(512, 128, (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = '#e8352c'; g.font = 'bold 84px Georgia, serif'; g.textAlign = 'center'; g.fillText('the miller', w / 2, 92); }) });
+  snPlane(2.4, 0.6, millerTxt('#2a2523'), P.pubDoorX - 0.1, ph - 0.3, P.pubFront + 0.1);
+  // windows along the front with posters, and the door
+  const POSTERS = [['LOCAL', 'BEERS'], ['REAL', 'CIDER'], ['VEGAN', 'OPTIONS'], ['COMEDY', 'TONIGHT'], ['PUB', 'QUIZ'], ['LIVE', 'MUSIC']];
+  [-0.4, 0.75, 1.9, 3.05, 4.2, 5.35].forEach((x, i) => {
+    snBox(0.95, 1.7, 0.06, glass, x, 1.65, P.pubFront + 0.02); snBox(1.05, 0.08, 0.1, frameM, x, 0.8, P.pubFront + 0.04); snBox(1.05, 0.08, 0.1, frameM, x, 2.5, P.pubFront + 0.04);
+    const [a, b] = POSTERS[i]; snPlane(0.55, 0.75, new THREE.MeshBasicMaterial({ map: canvasTexture(220, 300, (g, w, h) => {
+      g.fillStyle = ['#2b3a67', '#7a1f2b', '#2f5d3a', '#5b2a6e', '#9a5b12', '#1d5f6e'][i]; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#f3eadb'; g.textAlign = 'center'; g.font = 'bold 44px system-ui, sans-serif'; g.fillText(a, w / 2, 120); g.fillText(b, w / 2, 175); }) }), x, 1.7, P.pubFront + 0.06);
+  });
+  // inside faces of those windows: bright daylight
+  [-0.4, 0.75, 1.9, 3.05, 4.2, 5.35].forEach((x) => snPlane(0.95, 1.7, new THREE.MeshBasicMaterial({ color: 0xd9dde0 }), x, 1.65, P.pubFront - 0.27, Math.PI));
+  const pubDoorPivot = new THREE.Group(); snAdd(pubDoorPivot, dx1, 0, fz);
+  const pubDoorLeaf = snBox(0.98, 2.22, 0.06, woodDark, -0.49, 1.11, 0, pubDoorPivot);
+  snBox(0.6, 0.9, 0.07, glass, -0.49, 1.55, 0, pubDoorPivot);
+  snow.pubDoorPivot = pubDoorPivot;
+  // the brick block to the west: three storeys, lanterns, another sign
+  const bW0 = -10, bW1 = P.pubX0;
+  snBox(bW1 - bW0, 10, P.pubFront - P.pubBack, brick('#8a6448', [6, 6]), (bW0 + bW1) / 2, 5, (P.pubFront + P.pubBack) / 2);
+  snBox(bW1 - bW0 + 0.1, 0.6, 0.12, darkBand, (bW0 + bW1) / 2, 3.0, P.pubFront + 0.06);
+  snPlane(2.0, 0.5, millerTxt('#2a2523'), (bW0 + bW1) / 2 + 1, 3.0, P.pubFront + 0.13);
+  for (const x of [-9.2, -8.1, -7.0, -5.9, -4.8]) { snBox(0.9, 1.5, 0.05, glass, x, 1.5, P.pubFront + 0.03); snBox(1.0, 0.07, 0.08, frameM, x, 0.72, P.pubFront + 0.05); }
+  for (const y of [5.0, 7.8]) for (const x of [-9.0, -7.6, -6.2, -4.8]) { snBox(1.1, 1.6, 0.05, glass, x, y, P.pubFront + 0.03); snBox(1.2, 1.7, 0.03, frameM, x, y, P.pubFront + 0.015); }
+  for (const x of [-9.8, -4.3]) { const lamp = new THREE.Group(); snAdd(lamp, x, 3.8, P.pubFront + 0.35);
+    lamp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.07, 0.32, 6), new THREE.MeshStandardMaterial({ color: 0xfff1c8, emissive: 0xffd68a, emissiveIntensity: 0.6 })));
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 6), black); cap.position.y = 0.22; lamp.add(cap); }
+  // beer garden on the east side: decking, planters, a big red umbrella
+  ground(4, 7.5, wood, 8.1, H + 0.02, -18.8);
+  const umb = new THREE.Mesh(new THREE.ConeGeometry(2.4, 0.7, 16, 1, true), std(0xc8403a, 0, 0.8, { side: THREE.DoubleSide })); snAdd(umb, 8.1, 2.6, -18.0);
+  snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 8), black), 8.1, 1.3, -18.0);
+  for (const z of [-15.6, -17.2]) snBox(3.8, 0.6, 0.5, std(0x4d4d4d, 0, 0.9), 8.1, 0.3, z).position.x = 8.1;
+  // a wooden fence with plants
+  for (let z = -15.4; z > -22.5; z -= 1.2) { snBox(0.5, 0.5, 0.5, std(0x5c5c5c, 0, 0.9), 10.0, 0.25, z); snAdd(new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), leaf), 10.0, 0.75, z); }
+
+  // ── picnic benches on the pavement and in the garden
+  const bench = (x, z, ry = 0) => { const b = new THREE.Group(); snAdd(b, x, H, z); b.rotation.y = ry;
+    snBox(1.8, 0.05, 0.72, wood, 0, 0.74, 0, b); for (const s of [-0.55, 0.55]) snBox(1.8, 0.05, 0.25, wood, 0, 0.44, s, b);
+    for (const sx of [-0.7, 0.7]) for (const sz of [-1, 1]) { const leg = snBox(0.06, 0.82, 0.06, wood, sx, 0.38, sz * 0.2, b); leg.rotation.x = -sz * 0.5; }
+    return b; };
+  [-3.4, -1.0, 1.4, 3.8].forEach((x) => bench(x, -13.6));
+  bench(-7.5, -13.6); bench(8.1, -20.5, Math.PI / 2); bench(8.1, -16.5, Math.PI / 2);
+  // an A-board
+  const aBoard = new THREE.Group(); snAdd(aBoard, P.pubDoorX - 1.1, H, -14.2); aBoard.rotation.y = 0.35;
+  for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.9), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTexture(240, 360, (g, w, h) => {
+    g.fillStyle = '#16191c'; g.fillRect(0, 0, w, h); g.fillStyle = '#f2f2ea'; g.textAlign = 'center'; g.font = 'bold 36px system-ui'; g.fillText('PUB QUIZ', w / 2, 90);
+    g.font = '28px system-ui'; g.fillText('Tonight 8pm', w / 2, 150); g.fillText('OPTICS ROUND', w / 2, 210); g.font = 'italic 22px system-ui'; g.fillText('(bring an iris)', w / 2, 270); }) }));
+    p.position.set(0, 0.45, s * 0.12); p.rotation.x = s * 0.22; if (s < 0) p.rotation.y = Math.PI; aBoard.add(p); }
+
+  // ── trees, lamp posts, and the neighbours
+  const tree = (x, z, s = 1) => { const t = new THREE.Group(); snAdd(t, x, H, z); t.scale.setScalar(s);
+    snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 4.5, 8), bark), 0, 2.25, 0, t);
+    for (const [a, b, c, r] of [[0, 5.2, 0, 1.9], [1.2, 4.6, 0.4, 1.4], [-1.1, 4.8, -0.3, 1.5], [0.2, 6.2, -0.4, 1.3], [-0.3, 4.4, 1.0, 1.2]])
+      snAdd(new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), leaf), a, b, c, t); };
+  tree(-6.6, -14.0, 1.2); tree(-12, -4.6); tree(5, -4.6, 0.9); tree(13.5, -4.6);
+  for (const x of [-15, -2.6, 9.5]) { snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 6, 8), black), x, 3, -12.2);
+    const arm = snBox(0.8, 0.06, 0.06, black, x - 0.35, 5.95, -12.2); const head = snBox(0.4, 0.1, 0.22, std(0xe8e8e0, 0, 0.4, { emissive: 0x666655 }), x - 0.7, 5.88, -12.2); }
+  // a multi-storey car park to the west and a brick building with a hair studio over Kipling Street
+  for (let k = 0; k < 4; k++) { snBox(8, 0.45, 12, std(0xc9c6bd, 0, 0.9), -14, 0.6 + k * 2.8, -23); snBox(8, 0.9, 0.12, std(0xd8d4c8, 0, 0.9), -14, 1.2 + k * 2.8, -17.0); }
+  for (const x of [-17.7, -14, -10.3]) snBox(0.4, 11.6, 0.4, std(0xb8b5ac, 0, 0.9), x, 5.8, -17.2);
+  snBox(6, 9, 14, brick('#7d4f3a', [5, 6]), 17, 4.5, -22);
+  snPlane(4, 0.55, new THREE.MeshBasicMaterial({ map: canvasTexture(512, 72, (g, w, h) => { g.fillStyle = '#3e4650'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = 'bold 44px system-ui'; g.textAlign = 'center'; g.fillText('HAIR STUDIO', w / 2, 52); }) }), 14.0, 3.0, -18.5, -Math.PI / 2);
+  snBox(10, 12, 10, brick('#6f5a4e', [6, 6]), 1, 6, -29);                       // the block behind the pub
+
+  // ── the pub inside: wood floor, panelling, the bar, a banquette, the mural, the quiz screen
+  const I = { x0: P.pubX0 + 0.25, x1: P.pubX1 - 0.25, z0: P.pubFront - 0.25, z1: P.pubBack + 0.25, h: 3.2 };
+  const iw = I.x1 - I.x0, id = I.z0 - I.z1, icx = (I.x0 + I.x1) / 2, icz = (I.z0 + I.z1) / 2;
+  ground(iw, id, std(0xffffff, 0, 0.7, { map: canvasTexture(256, 256, (g, w, h) => { noiseFill(g, w, h, '#7a5536', 2500, 0.15, 6);
+    g.strokeStyle = 'rgba(40,25,10,0.6)'; g.lineWidth = 2; for (let y = 0; y <= h; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); } }, [4, 4]) }), icx, H + 0.01, icz);
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(iw, id).rotateX(Math.PI / 2), std(0xffffff, 0, 0.9, { map: canvasTexture(128, 128, (g, w, h) => {
+    g.fillStyle = '#efe7d4'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(120,100,70,0.35)'; for (let x = 0; x <= w; x += 16) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, [6, 1]) }));
+  snAdd(ceil, icx, I.h, icz);
+  const wallRed = std(0x4a1a1c, 0, 0.85), panel = std(0x3d2716, 0, 0.6);
+  // walls: dark wood panelling to dado height, deep red above (on the inside faces)
+  const inner = [[iw, I.x0 + iw / 2, I.z1 + 0.01, 0], [iw, I.x0 + iw / 2, I.z0 - 0.01, Math.PI], [id, I.x0 + 0.01, icz, Math.PI / 2], [id, I.x1 - 0.01, icz, -Math.PI / 2]];
+  for (const [w, x, z, ry] of inner) {
+    if (ry === Math.PI) {             // the front wall has the doorway in it
+      for (const [a, b] of [[I.x0, dx0], [dx1, I.x1]]) { snPlane(b - a, I.h - 1.1, wallRed, (a + b) / 2, 1.1 + (I.h - 1.1) / 2, z, ry); snPlane(b - a, 1.1, panel, (a + b) / 2, 0.55, z, ry); }
+      snPlane(1.0, I.h - 2.25, wallRed, SN.pubDoorX, 2.25 + (I.h - 2.25) / 2, z, ry);
+      continue;
+    }
+    snPlane(w, I.h - 1.1, wallRed, x, 1.1 + (I.h - 1.1) / 2, z, ry); snPlane(w, 1.1, panel, x, 0.55, z, ry);
+  }
+  // the bar counter along the back, and the back bar with bottles and chalkboards
+  const bx0 = 0.0, bx1 = 5.3, bz = I.z1 + 2.0;
+  snBox(bx1 - bx0, 1.02, 0.62, woodDark, (bx0 + bx1) / 2, 0.51, bz);
+  snBox(bx1 - bx0 + 0.12, 0.06, 0.78, std(0x6a4528, 0, 0.35), (bx0 + bx1) / 2, 1.05, bz);
+  for (let x = bx0 + 0.45; x < bx1; x += 0.9) snBox(0.7, 0.62, 0.03, std(0x4a2e18, 0, 0.5), x, 0.5, bz + 0.32);
+  snBox(bx1 - bx0 + 0.1, 0.04, 0.04, std(0xb08d4a, 0.8, 0.3), (bx0 + bx1) / 2, 0.12, bz + 0.38);   // brass foot rail
+  snBox(bx1 - bx0 + 0.4, 0.95, 0.45, woodDark, (bx0 + bx1) / 2, 0.47, I.z1 + 0.25);
+  for (const y of [1.32, 1.72]) snBox(bx1 - bx0 + 0.4, 0.04, 0.3, std(0x6a4528, 0, 0.4), (bx0 + bx1) / 2, y, I.z1 + 0.17);
+  const bottleColors = [0x2f6b3a, 0x8a5a1f, 0xd9d4c2, 0x3b2a1a, 0xa83232, 0x2c4f8a, 0xc9a227];
+  const bottleGeo = new THREE.CylinderGeometry(0.035, 0.04, 0.26, 8);
+  for (const y of [1.08, 1.47, 1.87]) for (let x = bx0 - 0.1; x < bx1 + 0.1; x += 0.11) {
+    const b = new THREE.Mesh(bottleGeo, std(bottleColors[(Math.random() * bottleColors.length) | 0], 0.1, 0.2, { transparent: true, opacity: 0.85 }));
+    snAdd(b, x + Math.random() * 0.03, y + 0.13, I.z1 + 0.16);
+  }
+  const chalk = (w, h, lines) => new THREE.MeshBasicMaterial({ map: canvasTexture(Math.round(512 * w / h), 512, (g, W, Hh) => {
+    g.fillStyle = '#1b1d1c'; g.fillRect(0, 0, W, Hh); g.strokeStyle = '#4a3220'; g.lineWidth = 18; g.strokeRect(0, 0, W, Hh);
+    g.fillStyle = '#ecebe3'; g.textAlign = 'center';
+    lines.forEach(([t, s], i) => { g.font = `${s > 50 ? 'bold ' : ''}${s}px "Comic Sans MS", "Segoe Print", cursive`; g.fillText(t, W / 2, 90 + i * (Hh - 120) / Math.max(1, lines.length)); }); }) });
+  snPlane(1.6, 0.95, chalk(1.6, 0.95, [['COCKTAILS', 64], ['Laser Sour   £9', 40], ['Beam Splitter   £9', 40], ['Rear Port Negroni   £10', 40], ['Collimated Mule   £9', 40]]), 0.9, 2.45, I.z1 + 0.02);
+  snPlane(1.4, 0.95, chalk(1.4, 0.95, [['Welcome back', 54], ['to the bar!', 54], ['Please be patient,', 40], ['we\'re aligning', 40], ['the taps', 40]]), 2.7, 2.45, I.z1 + 0.02);
+  snPlane(1.6, 0.95, chalk(1.6, 0.95, [['LOW & NO', 64], ['Alcohol-free lager', 40], ['Index-matched G&T', 40], ['Class 1 shandy', 40], ['Zero-order tea', 40]]), 4.5, 2.45, I.z1 + 0.02);
+  snPlane(1.1, 1.5, chalk(1.1, 1.5, [['ALES', 64], ['Miller\'s Mild', 40], ['Focal Point IPA', 40], ['Dark Matter Stout', 40], ['Snowsfields Pale', 40], ['Guest: Doris\'s', 40], ['Ink Porter', 40]]), I.x1 - 0.02, 1.95, I.z1 + 2.8, -Math.PI / 2);
+  // pendant lamps over the bar
+  for (const x of [0.9, 2.7, 4.5]) { snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 4), black), x, I.h - 0.35, bz - 0.1);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.22, 18, 1, true), std(0x2b2b2b, 0.5, 0.4, { side: THREE.DoubleSide })); snAdd(shade, x, I.h - 0.78, bz - 0.1);
+    snAdd(new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffe2a8 })), x, I.h - 0.86, bz - 0.1); }
+  // beer taps: point at one (or poke it) to pour a pint
+  const TAPS = [0x9a2a2a, 0x2f5d8a, 0xc9a227, 0x2f6b3a, 0x6a3d8a, 0xe0e0d8];
+  TAPS.forEach((col, i) => {
+    const x = 1.0 + i * 0.6, t = new THREE.Group(); snAdd(t, x, 1.08, bz - 0.05);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.28, 8), std(0xd9d9d9, 0.9, 0.2)); stem.position.y = 0.14; t.add(stem);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.26, 10), std(col, 0.1, 0.4)); handle.position.y = 0.41; t.add(handle);
+    const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.012, 16).rotateX(Math.PI / 2), std(0xf0e6c8, 0.3, 0.4)); badge.position.set(0, 0.45, 0.035); t.add(badge);
+    for (const m of [handle, badge]) { m.userData.onClick = () => pourPint(i, x); clickables.push(m); }
+  });
+  // the seating area: a tufted banquette along the west wall, a long table and chairs
+  const leather = std(0xffffff, 0.1, 0.45, { map: canvasTexture(128, 128, (g, w, h) => { g.fillStyle = '#23272b'; g.fillRect(0, 0, w, h);
+    for (let y = 16; y < h; y += 32) for (let x = (y / 32 % 2) * 16 + 8; x < w; x += 32) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.06)'; g.beginPath(); g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y + 14); g.moveTo(x + 14, y - 14); g.lineTo(x - 14, y + 14); g.stroke(); } }, [6, 2]) });
+  snBox(0.6, 0.45, 5.0, leather, I.x0 + 0.3, 0.23, I.z0 - 3.2);
+  snBox(0.18, 0.75, 5.0, leather, I.x0 + 0.09, 0.82, I.z0 - 3.2);
+  snBox(0.9, 0.05, 4.2, woodDark, I.x0 + 1.15, 0.76, I.z0 - 3.2);
+  for (const z of [I.z0 - 1.5, I.z0 - 4.9]) snBox(0.08, 0.74, 0.08, woodDark, I.x0 + 1.15, 0.37, z);
+  const chair = (x, z, ry) => { const c = new THREE.Group(); snAdd(c, x, H, z); c.rotation.y = ry;
+    snBox(0.44, 0.05, 0.42, wood, 0, 0.46, 0, c); snBox(0.44, 0.5, 0.04, wood, 0, 0.73, -0.2, c);
+    for (const sx of [-0.19, 0.19]) for (const sz of [-0.18, 0.18]) snBox(0.04, 0.46, 0.04, wood, sx, 0.23, sz, c); };
+  for (const z of [I.z0 - 1.6, I.z0 - 2.7, I.z0 - 3.8, I.z0 - 4.9]) chair(I.x0 + 1.9, z, -Math.PI / 2);
+  // round tables by the windows
+  for (const [x, z] of [[1.2, I.z0 - 1.3], [3.3, I.z0 - 1.3], [5.0, I.z0 - 3.2]]) {
+    snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 20), woodDark), x, 0.75, z);
+    snAdd(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.2, 0.74, 10), black), x, 0.37, z);
+    chair(x - 0.6, z, Math.PI / 2); chair(x + 0.6, z, -Math.PI / 2);
+  }
+  // a big painted mural above the banquette: an original "vintage aviation" scene
+  snPlane(3.4, 1.7, new THREE.MeshBasicMaterial({ map: canvasTexture(1024, 512, (g, w, h) => {
+    const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#e9b768'); sky.addColorStop(0.6, '#d9844a'); sky.addColorStop(1, '#7a4a2c'); g.fillStyle = sky; g.fillRect(0, 0, w, h);
+    g.save(); g.translate(780, 170); for (let i = 0; i < 16; i++) { g.rotate(Math.PI / 8); g.fillStyle = i % 2 ? 'rgba(255,230,170,0.22)' : 'rgba(160,60,30,0.12)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(900, -60); g.lineTo(900, 60); g.fill(); } g.restore();
+    g.fillStyle = '#f6d48c'; g.beginPath(); g.arc(780, 170, 70, 0, 7); g.fill();
+    for (const [cx, cy, r] of [[180, 120, 60], [260, 100, 80], [340, 130, 55], [620, 300, 50], [700, 290, 70]]) { g.fillStyle = 'rgba(250,236,210,0.85)'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); }
+    const plane = (x, y, s, rot) => { g.save(); g.translate(x, y); g.rotate(rot); g.scale(s, s); g.fillStyle = '#3a2a22';
+      g.fillRect(-60, -6, 120, 12); g.fillRect(-60, -30, 120, 9); g.fillRect(-60, 20, 120, 9); g.fillRect(-10, -30, 6, 60); g.fillRect(-4, -30, 6, 60);
+      g.beginPath(); g.ellipse(0, 0, 70, 14, 0, 0, 7); g.fill(); g.fillRect(60, -18, 10, 36); g.fillStyle = '#b03a2e'; g.beginPath(); g.arc(-25, 0, 7, 0, 7); g.fill(); g.restore(); };
+    plane(300, 230, 1.2, -0.12); plane(560, 140, 0.7, 0.08); plane(150, 330, 0.55, -0.2);
+    g.fillStyle = '#4a3324'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 32) g.lineTo(x, h - 60 - Math.sin(x / 70) * 25 - Math.random() * 10); g.lineTo(w, h); g.fill();
+    g.strokeStyle = '#2c1d14'; g.lineWidth = 16; g.strokeRect(0, 0, w, h); }) }), I.x0 + 0.02, 1.95, I.z0 - 3.2, Math.PI / 2);
+  // the projector screen on the back wall: tonight's quiz
+  snPlane(2.4, 1.35, new THREE.MeshBasicMaterial({ map: canvasTexture(960, 540, (g, w, h) => {
+    g.fillStyle = '#0f5a2f'; g.fillRect(0, 0, w, h); g.fillStyle = '#f5f5e8'; g.font = 'bold 48px system-ui'; g.textAlign = 'center'; g.fillText('PUB QUIZ  ·  OPTICS ROUND', w / 2, 70);
+    g.font = '30px system-ui'; g.textAlign = 'left';
+    ['1. A 100 mm and a 400 mm lens: how far apart?', '2. What OD takes 2 W down to 1 mW?', '3. Which class is a 1 mW green pointer?', '4. Name the octopus.', '5. Where does the stray beam go?']
+      .forEach((q, i) => g.fillText(q, 60, 150 + i * 70));
+    g.font = 'italic 24px system-ui'; g.fillText('Answers on the back of a beer mat, please', 60, 510); }) }), -1.8, 1.95, I.z1 + 0.02);
+}
+// ── fog where every road leads away
+const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, op: { value: 0.6 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float time, op; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    void main(){
+      vec2 p = vUv * vec2(4.0, 2.5) + vec2(time * 0.03, time * 0.01);
+      float c = n(p) * 0.5 + n(p * 2.1 + 3.7) * 0.3 + n(p * 4.3 - time * 0.05) * 0.2;
+      float edge = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.7, 1.0, vUv.y));
+      gl_FragColor = vec4(vec3(0.88, 0.9, 0.92), clamp(op * (0.55 + 0.6 * c) * mix(1.0, edge, 0.6), 0.0, 1.0));
+    }` });
+const fogWalls = [];
+function fogWall(w, h, x, z, ry, k) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), fogMat.clone()); m.material.uniforms.op.value = k;
+  m.position.set(x, h / 2 - 0.3, z); m.rotation.y = ry; m.renderOrder = 4; snowG.add(m); fogWalls.push(m); }
+for (const [i, k] of [[0, 0.45], [1, 0.7], [2, 0.95]]) {
+  fogWall(13, 9, -15.5 - i * 1.2, -8.5, Math.PI / 2, k);            // west along Snowsfields
+  fogWall(13, 9, 15.5 + i * 1.2, -8.5, -Math.PI / 2, k);           // east along Snowsfields
+  fogWall(7, 9, 12, -16.5 - i * 1.4, 0, k);                         // south down Kipling Street
+}
+fogWall(40, 14, 0, -34, 0, 0.9);                                    // and behind everything
+
+// ── where you can walk (world x, z of your head): the lab, the doorway, the street, into the pub
+function headInLab(x, z) { return x > -2.85 && x < 2.85 && z > -2.85 && z < 2.85; }
+function walkable(x, z) {
+  if (headInLab(x, z)) return true;
+  if (!snow.active) return false;
+  if (Math.abs(hinge.rotation.y) > 0.8 && x > -0.42 && x < 0.42 && z > -3.7 && z < -2.5) return true;     // through the lab door
+  if (x > -14.5 && x < 14.5 && z > -14.7 && z < -3.45) return true;                                      // pavements and the road
+  if (x > 6.3 && x < 9.8 && z > -22.4 && z < -14.5) return true;                                         // the beer garden
+  if (snow.pubDoorAng > 0.8 && Math.abs(x - SN.pubDoorX) < 0.42 && z > -15.7 && z < -14.4) return true;   // through the pub door
+  if (x > SN.pubX0 + 0.5 && x < SN.pubX1 - 0.5 && z > SN.pubBack + 2.7 && z < SN.pubFront - 0.5) return true;   // inside, in front of the bar
+  return false;
+}
+// move the player by (dx, dz), sliding along whatever stops them
+function walkBy(dx, dz) {
+  const head = renderer.xr.isPresenting ? camera.getWorldPosition(V()) : camera.position.clone();
+  const tryMove = (ax, az) => walkable(head.x + ax, head.z + az);
+  let mx = dx, mz = dz;
+  // (if you're somewhere odd already, don't trap you there)
+  if (walkable(head.x, head.z) && !tryMove(mx, mz)) { if (tryMove(mx, 0)) mz = 0; else if (tryMove(0, mz)) mx = 0; else return; }
+  if (renderer.xr.isPresenting) { rig.position.x += mx; rig.position.z += mz; }
+  else { camera.position.x += mx; camera.position.z += mz; orbit.target.x += mx; orbit.target.z += mz; }
+}
+// desktop: WASD / arrow keys walk the camera about (handy for the street and the pub)
+const walkKeys = new Set();
+addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && !intro.active) walkKeys.add(k); });
+addEventListener('keyup', (e) => walkKeys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => walkKeys.clear());
+function desktopWalk(dt) {
+  if (renderer.xr.isPresenting || !walkKeys.size) return;
+  const f = (walkKeys.has('w') || walkKeys.has('arrowup') ? 1 : 0) - (walkKeys.has('s') || walkKeys.has('arrowdown') ? 1 : 0);
+  const r = (walkKeys.has('d') || walkKeys.has('arrowright') ? 1 : 0) - (walkKeys.has('a') || walkKeys.has('arrowleft') ? 1 : 0);
+  if (!f && !r) return;
+  const fwd = V().subVectors(orbit.target, camera.position); fwd.y = 0; fwd.normalize();
+  const right = V().crossVectors(fwd, UP);
+  const d = fwd.multiplyScalar(f).addScaledVector(right, r).normalize().multiplyScalar(2.2 * dt);
+  walkBy(d.x, d.z);
+}
+
+// ── pints
+function pourPint(i, x) {
+  const old = snow.pints.find((p) => p.i === i); if (old) { snowG.remove(old.g); snow.pints.splice(snow.pints.indexOf(old), 1); }
+  const g = new THREE.Group(); g.position.set(x, 1.09, SN.pubBack + 0.25 + 2.0 + 0.22); snowG.add(g);
+  const glassM = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.1 });
+  const pg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.036, 0.16, 16, 1, true), glassM); pg.position.y = 0.08; g.add(pg);
+  const beer = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.034, 1, 16), std([0xb86a1c, 0x2a1408, 0xe0a83a, 0xc8801f, 0x7a2e12, 0xf0d070][i], 0, 0.3, { transparent: true, opacity: 0.92 }));
+  const headM = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.043, 0.018, 16), std(0xf4ecd8, 0, 0.9));
+  g.add(beer, headM);
+  snow.pints.push({ i, g, beer, head: headM, t: 0 });
+  pourSound();
+}
+function pourSound() {
+  if (!actx) return;
+  const t = actx.currentTime, n = actx.sampleRate * 2.6, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let k = 0; k < n; k++) d[k] = Math.random() * 2 - 1;
+  const src = actx.createBufferSource(); src.buffer = buf;
+  const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(900, t); bp.frequency.linearRampToValueAtTime(500, t + 2.5);
+  const gn = actx.createGain(); gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(0.12, t + 0.15); gn.gain.linearRampToValueAtTime(0.0001, t + 2.6);
+  src.connect(bp).connect(gn).connect(actx.destination); src.start(t);
+}
+// a low pub murmur, with the odd clink, while you're inside
+function pubAmbience(on) {
+  if (!actx) return;
+  if (!snow.murmur) {
+    const n = actx.sampleRate * 3, buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+    for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * (0.6 + 0.4 * Math.sin(k / actx.sampleRate * 3.1) * Math.sin(k / actx.sampleRate * 0.7));
+    const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.8;
+    const gn = actx.createGain(); gn.gain.value = 0; src.connect(bp).connect(gn).connect(actx.destination); src.start();
+    snow.murmur = { gn, next: 2 };
+  }
+  snow.murmur.gn.gain.setTargetAtTime(on ? 0.06 : 0, actx.currentTime, 0.4);
+}
+const SNOW_SAY = [
+  "Is that... Snowsfields? Fine. One drink at The Miller, then back to the alignment.",
+  "The Miller's open. If you're going, mine's a pint of the Focal Point.",
+  "Don't take the laser goggles to the pub again. People ask questions.",
+];
+let snowSeen = 0;
+function updateSnowsfields(t, dt) {
+  const doorOpen = Math.abs(hinge.rotation.y) > 0.01;
+  const head = renderer.xr.isPresenting ? camera.getWorldPosition(V()) : camera.position;
+  snow.outsideLab = outside === 'snowsfields' && !headInLab(head.x, head.z) && head.z < -2.9;
+  snow.active = outside === 'snowsfields' && (doorOpen || snow.outsideLab);
+  snowG.visible = snow.active;
+  if (!snow.active) { if (snow.inPub) { snow.inPub = false; pubAmbience(false); } return; }
+  for (const f of fogWalls) f.material.uniforms.time.value = t;
+  // the lab door opens for you when you come back to it from outside
+  if (snow.outsideLab && labDoor.target === 0 && Math.hypot(head.x, head.z + 3.3) < 2.2) labDoor.target = DOOR_OPEN;
+  // the pub door opens as you walk up to it
+  const nearPub = Math.hypot(head.x - SN.pubDoorX, head.z - SN.pubFront) < 2.4;
+  snow.pubDoorAng += ((nearPub ? 1.45 : 0) - snow.pubDoorAng) * Math.min(1, dt * 4);
+  snow.pubDoorPivot.rotation.y = -snow.pubDoorAng;
+  const inPub = head.x > SN.pubX0 && head.x < SN.pubX1 && head.z < SN.pubFront - 0.2 && head.z > SN.pubBack;
+  if (inPub !== snow.inPub) { snow.inPub = inPub; pubAmbience(inPub); }
+  if (inPub && actx && snow.murmur && (snow.murmur.next -= dt) <= 0) { snow.murmur.next = 1.5 + Math.random() * 4; tone(2600 + Math.random() * 900, 0.05, 0, 0.03); tone(3400 + Math.random() * 600, 0.04, 0.05, 0.02); }
+  for (const p of snow.pints) { if (p.t < 1) { p.t = Math.min(1, p.t + dt / 2.6);
+    const lvl = 0.15 * p.t; p.beer.scale.y = Math.max(lvl, 0.001); p.beer.position.y = lvl / 2 + 0.004; p.head.position.y = lvl + 0.012; p.head.visible = p.t > 0.2; } }
+}
+
+// What's behind the door is decided when you open it. Normally the department corridor. Open it twice in
+// quick succession and it's Doris; close it and it's back to normal. Once you've found her, every opening
+// has a 1 in 5 chance of Doris and a 1 in 15 chance of Snowsfields. Never during the safety course or lava.
+let outside = 'corridor', wasOpen = false, lastOpenAsk = -1e9, dorisUnlocked = false;
+try { dorisUnlocked = localStorage.getItem('opticalLabDoris') === '1'; } catch {}
+function doorOpenRequested() {
+  const now = performance.now(), quick = now - lastOpenAsk < 5000; lastOpenAsk = now;
+  if (snow.outsideLab) return;                    // you're out in the street: it stays the street
+  if (game.safety || game.mode === 'lava') { outside = 'corridor'; return; }
+  if (quick) {
+    outside = 'abyss';
+    if (!dorisUnlocked) { dorisUnlocked = true; try { localStorage.setItem('opticalLabDoris', '1'); } catch {} }
+  } else if (dorisUnlocked) {
+    const r = Math.random();
+    outside = r < 1 / 5 ? 'abyss' : r < 1 / 5 + 1 / 15 ? 'snowsfields' : 'corridor';
+  } else outside = 'corridor';
+  if (outside === 'abyss') abyssOpened();
+  if (outside === 'snowsfields') { say(SNOW_SAY[snowSeen ? 1 + (Math.random() * (SNOW_SAY.length - 1) | 0) : 0]); snowSeen++; }
+}
 function updateAbyss(t, dt) {
   const open = Math.abs(hinge.rotation.y), isOpen = open > 0.01;
-  if (isOpen && !wasOpen) {
-    if (game.safety) outside = 'corridor';
-    else { doorOpens++; outside = doorOpens >= 2 ? 'abyss' : 'corridor'; }
-    if (outside === 'abyss') abyssOpened();
-  }
+  if (isOpen && !wasOpen && game.safety && !snow.outsideLab) outside = 'corridor';   // the course opens the door itself
   wasOpen = isOpen;
+  updateSnowsfields(t, dt);
   abyss.visible = isOpen && outside === 'abyss';
   corridor.visible = isOpen && outside === 'corridor';
-  updateMarine(dt, outside === 'abyss' ? open : 0, outside === 'abyss' || (doorOpens >= 1 && !game.safety));
+  updateMarine(dt, outside === 'abyss' ? open : 0, outside === 'abyss' || (dorisUnlocked && !game.safety && outside !== 'snowsfields'));
   updateDoris(dt, outside === 'abyss' ? open : 0);
   if (!abyss.visible) return;
   abyss.children[0].material.uniforms.time.value = t;
@@ -5328,9 +5717,8 @@ function locomotion(st, gp, dt) {
     const q = camera.getWorldQuaternion(new THREE.Quaternion());     // where you're looking, including turns
     const fwd = V(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
     const right = V().crossVectors(fwd, UP);
-    rig.position.addScaledVector(fwd, -y * 1.4 * dt).addScaledVector(right, x * 1.4 * dt);
-    rig.position.x = THREE.MathUtils.clamp(rig.position.x, -2.8, 2.8);
-    rig.position.z = THREE.MathUtils.clamp(rig.position.z, -2.8, 2.8);
+    const mv = V().addScaledVector(fwd, -y * 1.4 * dt).addScaledVector(right, x * 1.4 * dt);
+    walkBy(mv.x, mv.z);                    // the lab, and (when the door gives onto Snowsfields) the street and the pub
   } else if (vrPrefs.turn === 'smooth') {
     const ax = Math.abs(x);
     if (ax > 0.15) turnRig(-Math.sign(x) * THREE.MathUtils.inverseLerp(0.15, 1, ax) * 100 * DEG * dt);   // up to 100°/s
@@ -5843,7 +6231,7 @@ renderer.xr.addEventListener('sessionend', () => {
 const clock = new THREE.Clock();
 setMode(location.hash === '#lava' ? 'lava' : 'normal');
 loadLevel(0); showTitle();
-window.lab = { get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
+window.lab = { snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
 
 let frameError = null;
 function reportError(e) {
@@ -5877,6 +6265,7 @@ function frame() {
   updateViewer();
   hinge.rotation.y += (labDoor.target - hinge.rotation.y) * Math.min(1, dt * 4);
   updateAbyss(clock.elapsedTime, dt);
+  desktopWalk(dt);
   traceBeam();
   game.hover = pointers.find((p) => p.hoverButton)?.hoverButton ?? null;
   padHover = pointers.find((p) => p.hoverPad)?.hoverPad ?? null;
