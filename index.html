@@ -336,7 +336,15 @@ doorPanel.position.set(-0.597, 1.047, -0.022); hinge.add(doorPanel);
   } }
 const DOOR_OPEN = 88 * DEG;            // swings in, into the lab
 const labDoor = { target: 0 };          // shut: it says EXIT, after all
-doorPanel.userData.onClick = () => { labDoor.target = labDoor.target === 0 ? DOOR_OPEN : 0; tone(220, 0.15); if (labDoor.target) doorOpenRequested(); };
+let pokeClick = false, lastDoorToggle = -1e9, doorClosedSinceOpen = false;
+doorPanel.userData.onClick = () => {
+  const now = performance.now();
+  if (now - lastDoorToggle < 900) return;                                         // one press, one toggle
+  if (pokeClick && Math.abs(hinge.rotation.y - labDoor.target) > 0.05) return;   // the door swinging into your finger isn't a press
+  lastDoorToggle = now;
+  labDoor.target = labDoor.target === 0 ? DOOR_OPEN : 0; tone(220, 0.15);
+  if (labDoor.target) doorOpenRequested(); else doorClosedSinceOpen = true;
+};
 clickables.push(doorPanel);
 // LASER IN USE lamp above the door, and its switch beside the door
 const lampCanvas = document.createElement('canvas'); lampCanvas.width = 512; lampCanvas.height = 144;
@@ -1077,7 +1085,9 @@ function updateSnowsfields(t, dt) {
 let outside = 'corridor', wasOpen = false, lastOpenAsk = -1e9, dorisUnlocked = false;
 try { dorisUnlocked = localStorage.getItem('opticalLabDoris') === '1'; } catch {}
 function doorOpenRequested() {
-  const now = performance.now(), quick = now - lastOpenAsk < 5000; lastOpenAsk = now;
+  // quick succession: opened, shut and opened again within 4 seconds
+  const now = performance.now(), quick = doorClosedSinceOpen && now - lastOpenAsk < 4000;
+  lastOpenAsk = now; doorClosedSinceOpen = false;
   if (snow.outsideLab) return;                    // you're out in the street: it stays the street
   if (game.safety || game.mode === 'lava') { outside = 'corridor'; return; }
   if (quick) {
@@ -5688,7 +5698,8 @@ function updatePoke(st, dt) {
   if (!h || !(h.button || h.click || h.pad || h.laserBtn)) return;
   if (lastPick?.face && lastPick.face.normal.clone().transformDirection(lastPick.object.matrixWorld).dot(pokeRay.ray.direction) > 0) return;   // only pushing in, not pulling out
   st.pokeCool = 0.35;
-  if (h.button) pressButton(h.button); else if (h.click) h.click(); else if (h.pad) pressPad(h.pad); else pressLaser(h.laserBtn);
+  pokeClick = true;
+  try { if (h.button) pressButton(h.button); else if (h.click) h.click(); else if (h.pad) pressPad(h.pad); else pressLaser(h.laserBtn); } finally { pokeClick = false; }
   pulse(st, 0.6, 35); tone(900, 0.04);
 }
 
