@@ -54,6 +54,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { XRHandModelFactory } from 'three/addons/webxr/XRHandModelFactory.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { CSS3DRenderer, CSS3DObject } from 'three/addons/renderers/CSS3DRenderer.js';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
 import { FontLoader } from 'three/addons/loaders/FontLoader.js';
 
@@ -1283,6 +1284,87 @@ function updateTipsy(t, dt) {
   if (el.style.filter !== f) el.style.filter = f;
 }
 
+// ── a telly on the side wall: switch it on for the laser video
+// On a screen (desktop) it plays the actual YouTube video in place on the TV. YouTube won't let a video be drawn
+// inside a VR scene, so in the headset the TV puts on a laser light show instead.
+const TV_VIDEO = 'Me1MEatJAcQ';
+const tv = { on: false, t: 0, css: null, iframe: null };
+{
+  const root = snow.pubIn, W = 1.3, Hh = 0.74;
+  const g = new THREE.Group(); g.position.set(5.68, 2.05, -19.9); g.rotation.y = -Math.PI / 2; root.add(g); tv.g = g;
+  const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.06), std(0x2a2a2a, 0.6, 0.4)); bracket.position.z = -0.05; g.add(bracket);
+  const body = new THREE.Mesh(new THREE.BoxGeometry(W + 0.05, Hh + 0.05, 0.05), std(0x0f0f10, 0.3, 0.35)); g.add(body);
+  const c = document.createElement('canvas'); c.width = 512; c.height = 288;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(W, Hh), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); screen.position.z = 0.027; g.add(screen);
+  tv.canvas = c; tv.tex = tex; tv.screen = screen;
+  const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff2a2a })); led.position.set(W / 2 - 0.03, -Hh / 2 - 0.012, 0.03); g.add(led); tv.led = led;
+  // a remote-sized power button under the screen; the screen itself works too
+  const btn = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.03), std(0x222222, 0.4, 0.4)); btn.position.set(0, -Hh / 2 - 0.07, 0.01); g.add(btn);
+  const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.05), new THREE.MeshBasicMaterial({ map: canvasTexture(140, 50, (x, w, h) => {
+    x.fillStyle = '#222'; x.fillRect(0, 0, w, h); x.fillStyle = '#eee'; x.font = 'bold 22px system-ui'; x.textAlign = 'center'; x.fillText('⏻ TV', w / 2, 33); }) })); lab.position.set(0, -Hh / 2 - 0.07, 0.026); g.add(lab);
+  for (const m of [screen, btn, lab]) { m.userData.onClick = () => toggleTV(); clickables.push(m); }
+  drawTVOff();
+}
+function drawTVOff() {
+  const x = tv.canvas.getContext('2d'), w = tv.canvas.width, h = tv.canvas.height;
+  x.fillStyle = '#050607'; x.fillRect(0, 0, w, h); x.fillStyle = 'rgba(255,255,255,0.05)'; x.beginPath(); x.ellipse(w * 0.3, h * 0.25, w * 0.35, h * 0.2, -0.3, 0, 7); x.fill();
+  x.fillStyle = 'rgba(200,200,200,0.35)'; x.font = '20px system-ui'; x.textAlign = 'center'; x.fillText('point at the TV to switch it on', w / 2, h - 18);
+  tv.tex.needsUpdate = true;
+}
+function toggleTV() {
+  tv.on = !tv.on; tv.t = 0; tone(tv.on ? 660 : 330, 0.06);
+  if (tv.on) { const x = tv.canvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, tv.canvas.width, tv.canvas.height); tv.tex.needsUpdate = true; }
+  tv.led.material.color.set(tv.on ? 0x2aff5a : 0xff2a2a);
+  if (!tv.on) { drawTVOff(); setTVIframe(false); }
+}
+// the real video, laid over the TV on a desktop screen (an iframe positioned in 3D with the CSS renderer)
+function setTVIframe(show) {
+  if (show && !tv.css) {
+    tv.css = new CSS3DRenderer(); const el = tv.css.domElement;
+    Object.assign(el.style, { position: 'absolute', top: '0', left: '0', pointerEvents: 'none', zIndex: '2' });
+    document.body.appendChild(el); tv.css.setSize(innerWidth, innerHeight);
+    addEventListener('resize', () => tv.css.setSize(innerWidth, innerHeight));
+    tv.cssScene = new THREE.Scene();
+    const f = document.createElement('iframe');
+    Object.assign(f.style, { width: '1280px', height: '720px', border: '0', pointerEvents: 'auto', background: '#000' });
+    f.allow = 'autoplay; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    tv.iframe = f; tv.obj = new CSS3DObject(f); tv.obj.scale.setScalar(1.3 / 1280); tv.cssScene.add(tv.obj);
+  }
+  if (!tv.css) return;
+  if (show && !tv.iframe.src) tv.iframe.src = `https://www.youtube-nocookie.com/embed/${TV_VIDEO}?autoplay=1&rel=0&playsinline=1`;
+  if (!show && tv.iframe.src) tv.iframe.removeAttribute('src');
+  tv.css.domElement.style.display = show ? '' : 'none';
+}
+// in the headset: a laser light show on the TV
+function drawLaserShow(t) {
+  const x = tv.canvas.getContext('2d'), w = tv.canvas.width, h = tv.canvas.height;
+  x.fillStyle = 'rgba(0,0,0,0.35)'; x.fillRect(0, 0, w, h);
+  x.globalCompositeOperation = 'lighter';
+  const cols = ['#ff2a2a', '#2aff5a', '#2a8aff', '#ff2aff', '#ffe02a'];
+  for (let i = 0; i < 9; i++) {
+    const a = Math.sin(t * (0.7 + i * 0.13) + i) * 1.2 - Math.PI / 2, col = cols[(i + ((t * 0.5) | 0)) % cols.length];
+    x.strokeStyle = col; x.lineWidth = 2 + (i % 3); x.shadowColor = col; x.shadowBlur = 12;
+    x.beginPath(); x.moveTo(w / 2 + (i - 4) * 10, h); x.lineTo(w / 2 + Math.cos(a) * w, h + Math.sin(a) * w); x.stroke();
+  }
+  x.beginPath(); x.strokeStyle = cols[((t * 0.8) | 0) % cols.length]; x.lineWidth = 3;
+  for (let k = 0; k <= 120; k++) { const u = k / 120 * Math.PI * 2, r = 70 + 20 * Math.sin(5 * u + t * 2);
+    const px = w / 2 + Math.cos(u * 3 + t) * r * 1.3, py = h * 0.42 + Math.sin(u * 2 + t * 1.3) * r * 0.6; k ? x.lineTo(px, py) : x.moveTo(px, py); }
+  x.stroke(); x.shadowBlur = 0; x.globalCompositeOperation = 'source-over';
+  x.fillStyle = 'rgba(255,255,255,0.75)'; x.font = 'bold 16px system-ui'; x.textAlign = 'left'; x.fillText('LASER TV', 12, 22);
+  tv.tex.needsUpdate = true;
+}
+function updateTV(t, dt) {
+  const desktop = !renderer.xr.isPresenting, show = tv.on && snow.active && snow.inPub;
+  if (tv.on && !desktop) { tv.t += dt; if (tv.t > 0.05) { tv.t = 0; drawLaserShow(t); } }
+  setTVIframe(show && desktop);
+  if (show && desktop && tv.css) {
+    tv.screen.getWorldPosition(tv.obj.position); tv.screen.getWorldQuaternion(tv.obj.quaternion);
+    camera.updateMatrixWorld(); tv.css.render(tv.cssScene, camera);
+  }
+  if (tv.on && desktop && !show) { /* video waits until you're back in the pub */ }
+}
+
 // ── fog where every road leads away
 const fogMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { time: { value: 0 }, op: { value: 0.6 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -1397,6 +1479,7 @@ const SNOW_SAY = [
 let snowSeen = 0;
 function updateSnowsfields(t, dt) {
   updateTipsy(t, dt);
+  updateTV(t, dt);
   const doorOpen = Math.abs(hinge.rotation.y) > 0.01;
   const head = renderer.xr.isPresenting ? camera.getWorldPosition(V()) : camera.position;
   snow.outsideLab = outside === 'snowsfields' && !headInLab(head.x, head.z) && head.z < -2.9;
@@ -6589,7 +6672,7 @@ renderer.xr.addEventListener('sessionend', () => {
 const clock = new THREE.Clock();
 setMode(location.hash === '#lava' ? 'lava' : 'normal');
 loadLevel(0); showTitle();
-window.lab = { pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
+window.lab = { tv, toggleTV, pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
 
 let frameError = null;
 function reportError(e) {
