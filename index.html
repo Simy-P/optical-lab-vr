@@ -1082,6 +1082,7 @@ function updateSnowsfields(t, dt) {
 // What's behind the door is decided when you open it. Normally the department corridor. Open it twice in
 // quick succession and it's Doris; close it and it's back to normal. Once you've found her, every opening
 // has a 1 in 5 chance of Doris and a 1 in 15 chance of Snowsfields. Never during the safety course or lava.
+const MILLER_TEST = true;                        // TEMPORARY: 1 in 2 openings go to Snowsfields, for testing
 let outside = 'corridor', wasOpen = false, lastOpenAsk = -1e9, dorisUnlocked = false;
 try { dorisUnlocked = localStorage.getItem('opticalLabDoris') === '1'; } catch {}
 function doorOpenRequested() {
@@ -1093,6 +1094,8 @@ function doorOpenRequested() {
   if (quick) {
     outside = 'abyss';
     if (!dorisUnlocked) { dorisUnlocked = true; try { localStorage.setItem('opticalLabDoris', '1'); } catch {} }
+  } else if (MILLER_TEST && Math.random() < 0.5) {
+    outside = 'snowsfields';                     // testing: The Miller every other opening
   } else if (dorisUnlocked) {
     const r = Math.random();
     outside = r < 1 / 5 ? 'abyss' : r < 1 / 5 + 1 / 15 ? 'snowsfields' : 'corridor';
