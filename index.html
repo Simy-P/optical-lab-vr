@@ -1284,11 +1284,14 @@ function updateTipsy(t, dt) {
   if (el.style.filter !== f) el.style.filter = f;
 }
 
-// ── a telly on the side wall: switch it on for the laser video
-// On a screen (desktop) it plays the actual YouTube video in place on the TV. YouTube won't let a video be drawn
-// inside a VR scene, so in the headset the TV puts on a laser light show instead.
+// ── a telly on the side wall: the button flicks through two laser safety films, then off
+// The films are video files next to index.html (tv/laser-safety-1.mp4 and -2.mp4) and play on the TV screen in
+// the headset too. If they're not there, the TV falls back to the YouTube video on a desktop screen (YouTube won't
+// let a video be drawn inside a VR scene) and a laser light show in the headset.
 const TV_VIDEO = 'Me1MEatJAcQ';
-const tv = { on: false, t: 0, css: null, iframe: null };
+const TV_FILES = ['tv/laser-safety-1.mp4', 'tv/laser-safety-2.mp4'];
+const _tvP = new THREE.Vector3(), _tvQ = new THREE.Vector3();
+const tv = { on: false, t: 0, css: null, iframe: null, ch: 0, vid: null, vtex: null, plane: null, noFiles: false, wantPlay: false };
 {
   const root = snow.pubIn, W = 1.3, Hh = 0.74;
   const g = new THREE.Group(); g.position.set(5.68, 2.05, -19.9); g.rotation.y = -Math.PI / 2; root.add(g); tv.g = g;
@@ -1304,7 +1307,22 @@ const tv = { on: false, t: 0, css: null, iframe: null };
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.05), new THREE.MeshBasicMaterial({ map: canvasTexture(140, 50, (x, w, h) => {
     x.fillStyle = '#222'; x.fillRect(0, 0, w, h); x.fillStyle = '#eee'; x.font = 'bold 22px system-ui'; x.textAlign = 'center'; x.fillText('⏻ TV', w / 2, 33); }) })); lab.position.set(0, -Hh / 2 - 0.07, 0.026); g.add(lab);
   for (const m of [screen, btn, lab]) { m.userData.onClick = () => toggleTV(); clickables.push(m); }
+  // the films are 4:3, so they sit in the middle of the widescreen with black either side
+  const v = document.createElement('video'); v.playsInline = true; v.preload = 'none'; v.loop = false; v.crossOrigin = 'anonymous';
+  v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+  v.addEventListener('error', () => { if (tv.on && tv.ch) { tv.noFiles = true; tv.plane.visible = false; } });
+  v.addEventListener('ended', () => { if (tv.on) tvChannel(tv.ch === 1 ? 2 : 1); });
+  const vt = new THREE.VideoTexture(v); vt.colorSpace = THREE.SRGBColorSpace;
+  const plane = new THREE.Mesh(new THREE.PlaneGeometry(Hh * 4 / 3, Hh), new THREE.MeshBasicMaterial({ map: vt, toneMapped: false }));
+  plane.position.z = 0.028; plane.visible = false; plane.userData.onClick = () => toggleTV(); clickables.push(plane); g.add(plane);
+  tv.vid = v; tv.vtex = vt; tv.plane = plane;
   drawTVOff();
+}
+function tvChannel(n) {
+  tv.ch = n; const v = tv.vid;
+  if (!n) { v.pause(); tv.plane.visible = false; return; }
+  v.src = TV_FILES[n - 1]; v.currentTime = 0; tv.wantPlay = true; tv.plane.visible = true;
+  const p = v.play(); if (p) p.catch(() => { v.muted = true; v.play().catch(() => {}); });
 }
 function drawTVOff() {
   const x = tv.canvas.getContext('2d'), w = tv.canvas.width, h = tv.canvas.height;
@@ -1313,6 +1331,15 @@ function drawTVOff() {
   tv.tex.needsUpdate = true;
 }
 function toggleTV() {
+  // off → film 1 → film 2 → off (or simply on/off when the film files aren't there)
+  if (!tv.noFiles) {
+    const next = tv.on ? (tv.ch === 1 ? 2 : 0) : 1;
+    tone(next ? 660 : 330, 0.06);
+    if (next) { const was = tv.on; tv.on = true; tv.t = 0; tv.led.material.color.set(0x2aff5a);
+      if (!was) { const x = tv.canvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, tv.canvas.width, tv.canvas.height); tv.tex.needsUpdate = true; }
+      tvChannel(next); return; }
+    tvChannel(0); tv.on = false; tv.led.material.color.set(0xff2a2a); drawTVOff(); setTVIframe(false); return;
+  }
   tv.on = !tv.on; tv.t = 0; tone(tv.on ? 660 : 330, 0.06);
   if (tv.on) { const x = tv.canvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, tv.canvas.width, tv.canvas.height); tv.tex.needsUpdate = true; }
   tv.led.material.color.set(tv.on ? 0x2aff5a : 0xff2a2a);
@@ -1356,6 +1383,15 @@ function drawLaserShow(t) {
 }
 function updateTV(t, dt) {
   const desktop = !renderer.xr.isPresenting, show = tv.on && snow.active && snow.inPub;
+  if (tv.on && tv.ch && !tv.noFiles) {
+    // the film plays while you're in the pub, louder the closer you are, and pauses when you leave
+    const v = tv.vid;
+    if (show && v.paused && tv.wantPlay) v.play().catch(() => {});
+    if (!show && !v.paused) v.pause();
+    const d = tv.screen.getWorldPosition(_tvP).distanceTo(camera.getWorldPosition(_tvQ));
+    v.volume = Math.max(0, Math.min(1, 1.6 / Math.max(1, d)));
+    setTVIframe(false); return;
+  }
   if (tv.on && !desktop) { tv.t += dt; if (tv.t > 0.05) { tv.t = 0; drawLaserShow(t); } }
   setTVIframe(show && desktop);
   if (show && desktop && tv.css) {
