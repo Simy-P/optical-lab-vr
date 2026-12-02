@@ -6732,6 +6732,10 @@ addEventListener('error', (e) => reportError(e.error || e.message));
 addEventListener('unhandledrejection', (e) => reportError(e.reason));
 renderer.setAnimationLoop(() => {
   try { frame(); } catch (e) { reportError(e); }
+  // in the headset the start screen is drawn through the player's camera, whose view only reaches 60 m (the lab and
+  // the street are small); the sun and mountains are a kilometre away, so stretch its range while the start screen is up
+  const far = intro.active && renderer.xr.isPresenting ? 1500 : 60, near = far > 60 ? 0.05 : 0.02;
+  if (camera.far !== far) { camera.far = far; camera.near = near; camera.updateProjectionMatrix(); }
   if (intro.active) { rig.updateMatrixWorld(true); renderer.render(introScene, renderer.xr.isPresenting ? camera : introCam); }
   else renderer.render(scene, camera);
 });
