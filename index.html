@@ -6397,6 +6397,18 @@ function introCanvasPlane(w, h, px, draw, opts = {}) {
     g.shadowColor = 'rgba(255,90,230,0.9)'; g.shadowBlur = 18; g.fillStyle = '#fff3ff'; g.fillText(tag, W / 2, H / 2);
   });
   sub.position.set(0, -h / 2 - 0.5, 0.25); introTitle.add(sub);
+  // the studio credit, above the title
+  const credit = introCanvasPlane(5.2, 0.4, 1600, (g, W, H) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `500 ${H * 0.36}px system-ui, sans-serif`; g.letterSpacing = `${H * 0.12}px`;
+    const a = 'SIMYP PRODUCTIONS', b = 'PRESENTS';
+    g.shadowColor = 'rgba(90,230,255,0.9)'; g.shadowBlur = 16; g.fillStyle = '#e8fbff';
+    g.font = `800 ${H * 0.5}px system-ui, sans-serif`; const wa = g.measureText(a).width;
+    g.font = `500 ${H * 0.36}px system-ui, sans-serif`; const wb = g.measureText(b).width, gap = H * 0.5, x0 = (W - wa - gap - wb) / 2;
+    g.textAlign = 'left'; g.font = `800 ${H * 0.5}px system-ui, sans-serif`; g.fillText(a, x0, H / 2);
+    g.font = `500 ${H * 0.36}px system-ui, sans-serif`; g.fillStyle = 'rgba(200,240,255,0.85)'; g.fillText(b, x0 + wa + gap, H / 2 + H * 0.04);
+  });
+  credit.position.set(0, h / 2 + 0.55, 0.25); introTitle.add(credit);
 }
 // press A to start (and, on a desktop, how to start without a controller)
 const introPrompt = introCanvasPlane(2.4, 0.36, 1200, (g, W, H) => {
