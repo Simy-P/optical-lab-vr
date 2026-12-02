@@ -5946,7 +5946,13 @@ function placeAt(obj, p) {
 const gripPos = (st) => V().setFromMatrixPosition(st.grip.matrixWorld);
 const gripYaw = (st) => { const f = V(0, 0, -1).transformDirection(st.grip.matrixWorld); return Math.atan2(f.x, f.z); };
 const holdPlane = new THREE.Plane(V(0, 1, 0), -(TABLE_PLANE.y + SNAP.tableHeightOffset));
-function aimOnTable(st) { const p = V(); return aimRay(st).ray.intersectPlane(holdPlane, p) ? p : null; }
+// where the pointer meets the table — or, while you're dragging a part, a level plane at the height you caught it,
+// so the part stays under the pointer instead of trailing behind where the ray would carry on down to the table
+const _grabPlane = new THREE.Plane(V(0, 1, 0), 0);
+function aimOnTable(st, y) {
+  const p = V(), pl = y == null ? holdPlane : _grabPlane.set(UP, -y);
+  return aimRay(st).ray.intersectPlane(pl, p) ? p : null;
+}
 
 // XRGrabInteractable selectEntered → BeginPlacement
 function beginGrab(st, how) {
@@ -5988,8 +5994,9 @@ function beginGrab(st, how) {
   settling.delete(obj);
   if (isSpare(obj)) spares.set(obj.userData.kind, spawn(obj.userData.kind, TRAY_SLOTS[obj.userData.kind], FACE_BEAM.has(obj.userData.kind) ? Math.PI / 2 : 0));   // a new spare appears
   const wp = obj.getWorldPosition(V());
-  const anchor = (mode === 'direct' ? gripPos(st) : aimOnTable(st)) || wp.clone();
-  st.held = { obj, mode, how, off: wp.sub(anchor), yawOff: mode === 'direct' ? obj.rotation.y - gripYaw(st) : 0 };
+  const top = TABLE_PLANE.y + SNAP.tableHeightOffset, grabY = mode === 'ray' && lastPick?.point ? THREE.MathUtils.clamp(lastPick.point.y, top, top + 0.3) : undefined;
+  const anchor = (mode === 'direct' ? gripPos(st) : aimOnTable(st, grabY)) || wp.clone();
+  st.held = { obj, mode, how, grabY, off: wp.sub(anchor), yawOff: mode === 'direct' ? obj.rotation.y - gripYaw(st) : 0 };
   if (mode === 'direct') {                             // in the hand it follows you freely in 3D: lift it, tilt it, carry it
     const gq = st.grip.getWorldQuaternion(new THREE.Quaternion()).invert();
     st.held.cardPos = obj.getWorldPosition(V()).sub(gripPos(st)).applyQuaternion(gq);
@@ -6119,7 +6126,7 @@ function updatePointer(st, dt) {
         }
       }
     }
-    const a = mode === 'direct' ? gripPos(st) : aimOnTable(st);
+    const a = mode === 'direct' ? gripPos(st) : aimOnTable(st, st.held.grabY);
     if (a) {
       const local = a.add(st.held.off).sub(TABLE_PLANE);
       placeAt(obj, MOVER.keepOnTableWhileHeld ? resolvePlacement(local, MOVER.snapToGridWhileMoving) : local);
