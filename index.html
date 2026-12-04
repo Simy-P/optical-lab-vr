@@ -6809,6 +6809,18 @@ function wreath(parent, x, y, z, ry, r = 0.3) {
 }
 function buildChristmas() {
   // the supervisor: a Santa hat over his hair (and on top of the heat-suit hood)
+  // ...and the rest of the Santa outfit: red coat with white fur trim, black belt, a big white beard
+  { const red = std(0xc0151c, 0, 0.7), fur = std(0xf6f6f2, 0, 1), blk = std(0x151515, 0.3, 0.5), gold = std(0xd8b040, 0.9, 0.3);
+    supervisorLabCoat.traverse((o) => { if (o.isMesh && o.material?.color?.getHex() === 0xf3f4f6) o.material = red; });
+    const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; supervisorLabCoat.add(m); return m; };
+    add(new THREE.TorusGeometry(0.222, 0.032, 8, 28), fur, 0, 0.64, 0).rotation.x = Math.PI / 2;          // hem
+    add(new THREE.TorusGeometry(0.172, 0.03, 8, 28), fur, 0, 1.565, 0).rotation.x = Math.PI / 2;         // collar
+    add(new THREE.CylinderGeometry(0.207, 0.207, 0.07, 24), blk, 0, 1.0, 0);                              // belt
+    add(new THREE.BoxGeometry(0.09, 0.075, 0.02), gold, 0, 1.0, 0.205);                                    // buckle
+    add(new THREE.BoxGeometry(0.06, 0.62, 0.03), fur, 0, 1.25, 0.19).rotation.x = 0.055;                   // fur placket down the front
+    const beard = add(new THREE.SphereGeometry(0.11, 16, 12), fur, 0, 1.585, 0.06); beard.scale.set(1.0, 1.15, 0.7);
+    for (const sx of [-1, 1]) { const mo = add(new THREE.SphereGeometry(0.03, 10, 8), fur, sx * 0.03, 1.69, 0.108); mo.scale.set(1.5, 0.7, 0.8); }   // moustache
+  }
   { const h = santaHat(0.122); h.position.set(0, 1.775, -0.012); h.rotation.z = 0.12; supervisorLabCoat.add(h);
     const h2 = santaHat(0.165); h2.position.set(0, 1.95, 0); h2.rotation.z = -0.1; supervisorHeatSuit.add(h2); }
   // the lab: a tree in the corner by the door, presents underneath, fairy lights round the door frame
@@ -6819,8 +6831,9 @@ function buildChristmas() {
     for (let i = 0; i < 2500; i++) { const v = 200 + Math.random() * 55 | 0; g.fillStyle = `rgba(${v - 20},${v - 8},${v},${0.25 * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 3 + Math.random() * 6, 2 + Math.random() * 4); } }, [16, 2]);
   const snowM = new THREE.MeshStandardMaterial({ color: 0x8f9ab0, map: snowTex, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: -1 });
   const slushTex = canvasTexture(512, 128, (g, w, h) => { g.clearRect(0, 0, w, h);
-    for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(235,240,248,${0.5 * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 10, 1 + Math.random() * 4); }
-    for (const y of [26, 42, 86, 102]) { g.clearRect(0, y - 5, w, 10); g.fillStyle = 'rgba(120,125,135,0.25)'; g.fillRect(0, y - 5, w, 10); } }, [6, 1]);
+    for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(235,240,248,${0.35 * Math.random()})`; g.fillRect(Math.random() * w, Math.random() * h, 6 + Math.random() * 18, 3 + Math.random() * 6); }
+    for (const y of [26, 42, 86, 102]) { g.clearRect(0, y - 5, w, 10); g.fillStyle = 'rgba(120,125,135,0.25)'; g.fillRect(0, y - 5, w, 10); }
+    g.filter = 'blur(3px)'; g.drawImage(g.canvas, 0, 0); g.filter = 'none'; }, [6, 1]);
   const slushM = new THREE.MeshStandardMaterial({ color: 0x9aa4b8, map: slushTex, transparent: true, opacity: 0.9, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 });
   const flat = (w, d, mat, x, y, z) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mat); m.position.set(x, y, z); m.receiveShadow = true; snowG.add(m); return m; };
   flat(40, 2.0, snowM, 0, 0.004, -4.55); flat(40, 2.9, snowM, 0, 0.004, -13.5);
