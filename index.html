@@ -709,11 +709,13 @@ whale.position.set(-60, 10, -40); abyss.add(whale);
 // Once Doris has been unlocked, 1 opening in 15 the EXIT door gives onto Snowsfields instead: the street,
 // the pub across the road, and fog where every road leads away. You can walk out, cross the road and go in.
 const snowG = new THREE.Group(); snowG.visible = false; scene.add(snowG);
-// Christmas (see buildChristmas): 1 December to Twelfth Night, or ?xmas; ?noxmas turns it off
+// Christmas (see buildChristmas): on by default from 1 December to Twelfth Night. The switch by the lab tree (or X on a
+// keyboard) turns it on or off any time and is remembered; ?xmas / ?noxmas in the address override both
 const XMAS = (() => {
   const q = new URLSearchParams(location.search);
   if (q.has('noxmas')) return false;
   if (q.has('xmas')) return true;
+  try { const v = localStorage.getItem('opticalLabXmas'); if (v === 'on') return true; if (v === 'off') return false; } catch {}
   const d = new Date(), m = d.getMonth();
   return m === 11 || (m === 0 && d.getDate() <= 6);
 })();
@@ -6405,14 +6407,16 @@ function introCanvasPlane(w, h, px, draw, opts = {}) {
     g.filter = 'blur(70px)'; g.fillStyle = 'rgba(160,40,255,0.5)'; g.fillText('OPTICAL LAB VR', W / 2, H / 2);
   }, { blending: THREE.AdditiveBlending });
   glow.position.z = -0.35; introTitle.add(glow); introTitle.userData.glow = glow;
-  const sub = introCanvasPlane(6.4, 0.46, 1600, (g, W, H) => {
+  const tagline = (tag) => introCanvasPlane(6.4, 0.46, 1600, (g, W, H) => {
     g.font = `600 ${H * 0.58}px system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.letterSpacing = `${H * 0.05}px`;
-    const tag = XMAS ? 'ONLY YOU CAN SAVE CHRISTMAS!' : 'ONLY YOU CAN SAVE THE WORLD!', fit = W * 0.94 / g.measureText(tag).width;
+    const fit = W * 0.94 / g.measureText(tag).width;
     if (fit < 1) { g.font = `600 ${H * 0.58 * fit}px system-ui, sans-serif`; g.letterSpacing = `${H * 0.05 * fit}px`; }
     g.shadowColor = 'rgba(255,90,230,0.9)'; g.shadowBlur = 18; g.fillStyle = '#fff3ff'; g.fillText(tag, W / 2, H / 2);
   });
-  sub.position.set(0, -h / 2 - 0.5, 0.25); introTitle.add(sub);
+  const sub = tagline('ONLY YOU CAN SAVE THE WORLD!'), subX = tagline('ONLY YOU CAN SAVE CHRISTMAS!');
+  for (const m of [sub, subX]) { m.position.set(0, -h / 2 - 0.5, 0.25); introTitle.add(m); }
+  sub.visible = !XMAS; subX.visible = XMAS; introTitle.userData.taglines = [sub, subX];
   // the studio credit, above the title
   const credit = introCanvasPlane(5.2, 0.4, 1600, (g, W, H) => {
     g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -6709,6 +6713,7 @@ addEventListener('keydown', (e) => {
     startLab();
   }
   else if (e.key === 'm' || e.key === 'M') toggleMusic();
+  else if (e.key === 'x' || e.key === 'X') setChristmas(!xmas.on, true);
 }, true);
 renderer.xr.addEventListener('sessionstart', () => { intro.baseY = null; intro.prev = true; intro.armAt = intro.t + 0.5; });
 renderer.xr.addEventListener('sessionend', () => { intro.baseY = null; });
@@ -6739,7 +6744,7 @@ loadLevel(0); showTitle();
 // ───────────────────────── Christmas: from 1 December to Twelfth Night (or ?xmas; ?noxmas turns it off)
 // A Santa hat on the supervisor, a tree in the corner of the lab, The Miller decked out (trees, fairy lights, garlands,
 // wreaths, paper crowns and Santa hats on the regulars), and Snowsfields under snow with more falling.
-const xmas = { lights: [], flakes: null, flakeV: null, t: 0, tw: 0 };
+const xmas = { on: false, built: false, objs: [], swaps: [], blocks: [], lights: [], flakes: null, t: 0, tw: 0 };
 function santaHat(r = 0.11) {
   const g = new THREE.Group(), red = std(0xc8161d, 0, 0.75), fur = std(0xf6f6f2, 0, 1);
   const cone = new THREE.Mesh(new THREE.ConeGeometry(r * 1.02, r * 2.6, 16, 1, true), red); cone.material.side = THREE.DoubleSide;
@@ -6811,7 +6816,7 @@ function buildChristmas() {
   // the supervisor: a Santa hat over his hair (and on top of the heat-suit hood)
   // ...and the rest of the Santa outfit: red coat with white fur trim, black belt, a big white beard
   { const red = std(0xc0151c, 0, 0.7), fur = std(0xf6f6f2, 0, 1), blk = std(0x151515, 0.3, 0.5), gold = std(0xd8b040, 0.9, 0.3);
-    supervisorLabCoat.traverse((o) => { if (o.isMesh && o.material?.color?.getHex() === 0xf3f4f6) o.material = red; });
+    supervisorLabCoat.traverse((o) => { if (o.isMesh && o.material?.color?.getHex() === 0xf3f4f6) { xmas.swaps.push([o, o.material, red]); o.material = red; } });
     const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; supervisorLabCoat.add(m); return m; };
     add(new THREE.TorusGeometry(0.222, 0.032, 8, 28), fur, 0, 0.64, 0).rotation.x = Math.PI / 2;          // hem
     add(new THREE.TorusGeometry(0.172, 0.03, 8, 28), fur, 0, 1.565, 0).rotation.x = Math.PI / 2;         // collar
@@ -6899,9 +6904,51 @@ function updateXmas(t, dt) {
   }
   f.geometry.attributes.position.needsUpdate = true;
 }
-if (XMAS) buildChristmas();
+// switch Christmas on or off: built the first time, after that its pieces are just shown or hidden
+function setChristmas(on, remember = false) {
+  on = !!on;
+  if (on && !xmas.built) {
+    const parents = [supervisorLabCoat, supervisorHeatSuit, room, snowG, snow.pubIn, ...pub.people.map((p) => p.head), pub.barman?.head].filter(Boolean);
+    const before = new Map(parents.map((p) => [p, new Set(p.children)])), nb = PUB_BLOCKS.length;
+    buildChristmas(); xmas.built = true;
+    for (const p of parents) for (const c of p.children) if (!before.get(p).has(c)) xmas.objs.push(c);
+    xmas.blocks = PUB_BLOCKS.slice(nb);
+  }
+  if (xmas.built) {
+    for (const o of xmas.objs) o.visible = on;
+    for (const [o, plain, red] of xmas.swaps) o.material = on ? red : plain;
+    for (const b of xmas.blocks) { const i = PUB_BLOCKS.indexOf(b); if (on && i < 0) PUB_BLOCKS.push(b); if (!on && i >= 0) PUB_BLOCKS.splice(i, 1); }
+  }
+  xmas.on = on;
+  const tl = introTitle?.userData.taglines; if (tl) { tl[0].visible = !on; tl[1].visible = on; }
+  drawXmasSwitch();
+  if (remember) try { localStorage.setItem('opticalLabXmas', on ? 'on' : 'off'); } catch {}
+}
+// the switch on the lab wall by the tree
+const xmasSwitch = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.2, 0.025, 2, 0.01), [std(0xdddddd), std(0xdddddd), std(0xdddddd), std(0xdddddd), new THREE.MeshBasicMaterial({ map: tex }), std(0xdddddd)]);
+  plate.position.set(-1.5, 1.05, -2.98); room.add(plate);
+  plate.userData.onClick = () => { setChristmas(!xmas.on, true); tone(xmas.on ? 880 : 440, 0.08); };
+  clickables.push(plate);
+  return { c, tex };
+})();
+function drawXmasSwitch() {
+  const g = xmasSwitch.c.getContext('2d'), W = 256, H = 128, on = xmas.on;
+  g.fillStyle = '#f4f4f2'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#1f5a2c'; g.beginPath(); g.moveTo(34, 18); g.lineTo(58, 64); g.lineTo(10, 64); g.fill(); g.beginPath(); g.moveTo(34, 40); g.lineTo(62, 98); g.lineTo(6, 98); g.fill();
+  g.fillStyle = '#5a3a22'; g.fillRect(29, 98, 10, 14); g.fillStyle = '#ffd84a'; g.beginPath(); g.arc(34, 18, 6, 0, 7); g.fill();
+  g.fillStyle = '#222'; g.font = 'bold 26px system-ui, sans-serif'; g.textBaseline = 'middle'; g.fillText('CHRISTMAS', 76, 36);
+  g.fillStyle = on ? '#1f9a3c' : '#b42222'; g.beginPath(); g.roundRect(76, 62, 160, 46, 23); g.fill();
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(on ? 213 : 99, 85, 19, 0, 7); g.fill();
+  g.font = 'bold 24px system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(on ? 'ON' : 'OFF', on ? 140 : 172, 86); g.textAlign = 'left';
+  xmasSwitch.tex.needsUpdate = true;
+}
+setChristmas(XMAS);
+addEventListener('keydown', (e) => { if (e.key === 'x' || e.key === 'X') setChristmas(!xmas.on, true); });
 
-window.lab = { XMAS, xmas, tv, toggleTV, pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
+window.lab = { XMAS, xmas, setChristmas, tv, toggleTV, pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
 
 let frameError = null;
 function reportError(e) {
@@ -6940,7 +6987,7 @@ function frame() {
   hinge.rotation.y += (labDoor.target - hinge.rotation.y) * Math.min(1, dt * 4);
   updateAbyss(clock.elapsedTime, dt);
   desktopWalk(dt);
-  if (XMAS) updateXmas(clock.elapsedTime, dt);
+  if (xmas.on) updateXmas(clock.elapsedTime, dt);
   traceBeam();
   game.hover = pointers.find((p) => p.hoverButton)?.hoverButton ?? null;
   padHover = pointers.find((p) => p.hoverPad)?.hoverPad ?? null;
