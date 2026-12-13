@@ -1000,10 +1000,23 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   const porcelain = std(0xf2f2ee, 0, 0.25);
   for (const z of [-19.4, -18.7, -18.0, -17.3]) { inBox(0.32, 0.55, 0.3, porcelain, -9.58, 0.95, z); }
   inBox(0.5, 0.15, 0.35, porcelain, -8.6, 0.85, -17.1);
-  inBox(0.04, 2.0, 1.0, std(0x5b3b24, 0, 0.6), -4.0, 1.0, -15.8); inBox(0.42, 0.42, 0.6, porcelain, -5.1, 0.21, -15.65); inBox(0.5, 0.15, 0.35, porcelain, -2.9, 0.85, -15.5);
-  // open door leaves from the plan: the inner lobby door, the gents' door
+  inBox(0.04, 2.0, 0.85, std(0x5b3b24, 0, 0.6), -4.3, 1.0, -15.72); inBox(0.42, 0.42, 0.6, porcelain, -5.1, 0.21, -15.65); inBox(0.5, 0.15, 0.35, porcelain, -2.9, 0.85, -15.5);
+  // the inner lobby door stands open; the gents' and the ladies' have real doors that swing open as you walk up
   inBox(0.05, 2.1, 1.0, woodDark, -8.12, 1.05, -20.6);
-  inBox(0.85, 2.1, 0.05, woodDark, -8.6, 1.05, -19.25);
+  const loDoor = (hx, hz, len, along, open, near) => {
+    const pivot = new THREE.Group(); pivot.position.set(hx, 0, hz); pubIn.add(pivot);
+    const leaf = along === 'z' ? inBox(0.05, 2.05, len, woodDark, 0, 1.025, len / 2, pivot) : inBox(len, 2.05, 0.05, woodDark, -len / 2, 1.025, 0, pivot);
+    for (const s of [-1, 1]) {                                     // a handle on each face, at the far edge
+      const hx2 = along === 'z' ? s * 0.05 : -len + 0.08, hz2 = along === 'z' ? len - 0.08 : s * 0.05;
+      inBox(along === 'z' ? 0.03 : 0.12, 0.03, along === 'z' ? 0.12 : 0.03, std(0xc8c8c8, 0.9, 0.3), hx2, 1.0, hz2, pivot);
+    }
+    const kick = along === 'z' ? inBox(0.06, 0.2, len - 0.04, std(0xb08d57, 0.8, 0.35), 0, 0.12, len / 2, pivot) : inBox(len - 0.04, 0.2, 0.06, std(0xb08d57, 0.8, 0.35), -len / 2, 0.12, 0, pivot);
+    return { pivot, open, near, ang: 0, leaf, kick };
+  };
+  snow.loos = [
+    loDoor(-8.12, -19.28, 0.93, 'z', -1.5, [-8.12, -18.8]),       // the gents: opens into the gents
+    loDoor(-3.13, -16.33, 1.04, 'x', 1.45, [-3.66, -16.33]),      // the ladies: opens into the ladies
+  ];
   // seating: a tufted banquette and a long table under the mural, round tables in the window bays and the lobby
   const leather = std(0xffffff, 0.1, 0.45, { map: canvasTexture(128, 128, (g, w, h) => { g.fillStyle = '#23272b'; g.fillRect(0, 0, w, h);
     for (let y = 16; y < h; y += 32) for (let x = (y / 32 % 2) * 16 + 8; x < w; x += 32) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,0.06)'; g.beginPath(); g.moveTo(x - 14, y - 14); g.lineTo(x + 14, y + 14); g.moveTo(x + 14, y - 14); g.lineTo(x - 14, y + 14); g.stroke(); } }, [6, 2]) });
@@ -1543,6 +1556,13 @@ function updateSnowsfields(t, dt) {
   const nearGarden = Math.hypot(head.x - SN.pubX1, head.z + 21.4) < 2.4;
   snow.eastDoorAng += ((nearGarden ? 1.5 : 0) - snow.eastDoorAng) * Math.min(1, dt * 4);
   snow.eastDoorPivot.rotation.y = snow.eastDoorAng;
+  for (const d of snow.loos) {                                     // the toilet doors open as you come up to them, then swing shut
+    const nearLoo = Math.hypot(head.x - d.near[0], head.z - d.near[1]) < 1.3;
+    if (nearLoo && Math.abs(d.ang) < 0.05 * Math.abs(d.open) && !d.creaked) { d.creaked = true; tone(180, 0.12, 0, 0.04); }
+    if (!nearLoo) d.creaked = false;
+    d.ang += ((nearLoo ? d.open : 0) - d.ang) * Math.min(1, dt * (nearLoo ? 4 : 2.5));
+    d.pivot.rotation.y = d.ang;
+  }
   const flick = Math.sin(t * 37) > 0.97 && Math.sin(t * 3.1) > 0.6 ? 0.45 : 1;      // the odd neon flicker
   for (const n of snow.neon) n.material.opacity = flick * (0.92 + 0.08 * Math.sin(t * 9));
   const inPub = head.x > SN.pubX0 && head.x < SN.pubX1 && head.z < SN.pubFront - 0.2 && head.z > SN.pubBack;
