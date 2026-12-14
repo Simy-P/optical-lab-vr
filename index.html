@@ -7848,7 +7848,7 @@ function buildNarnia(x, z0) {
 }
 function openWardrobe() {
   const w = corr.ward; if (!w || w.open) return;
-  w.open = true; w.mask.visible = true; w.narnia.visible = true; w.back.visible = false;
+  w.open = true; w.mask.visible = true; w.narnia.visible = true; w.back.visible = false; narniaSnd.voiceT = 4; narniaSnd.voice = 0;
   tone(150, 0.4, 0, 0.05); pxNoise(4, { type: 'lowpass', f: 900, vol: 0.08, attack: 0.6, release: 2.5 });      // a breath of cold air
   [1320, 1760, 1568, 2093].forEach((f, i) => tone(f, 0.5, 0.6 + i * 0.25, 0.015));                             // ...and something like sleigh bells
 }
@@ -7862,6 +7862,32 @@ function updateWardrobe(t, dt, head) {
     f.geometry.attributes.position.needsUpdate = true;
     // step inside, and...
     if (!corr.reset && Math.abs(head.x - w.x) < w.W / 2 && head.z < w.front - 0.05 && head.z > w.wz - 0.6) corr.reset = { t: 0 };
+  }
+}
+// what you hear through the open wardrobe: birdsong, and now and then a woman's voice far off down the path
+const narniaSnd = { birdT: 0.5, voiceT: 5, voice: 0, el: null };
+function birdChirp(vol) {
+  if (!actx || actx.state !== 'running') return;
+  const t0 = actx.currentTime, f = 2600 + Math.random() * 2200, n = 2 + (Math.random() * 5 | 0), gap = 0.06 + Math.random() * 0.08;
+  const pan = actx.createStereoPanner ? actx.createStereoPanner() : null; if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; pan.connect(actx.destination); }
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * gap, o = actx.createOscillator(), g = actx.createGain(); o.type = 'sine';
+    const up = Math.random() < 0.5; o.frequency.setValueAtTime(f * (up ? 0.8 : 1.15), t); o.frequency.exponentialRampToValueAtTime(f * (up ? 1.2 : 0.75), t + 0.05);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+    o.connect(g).connect(pan || actx.destination); o.start(t); o.stop(t + 0.08);
+  }
+}
+function updateNarniaSound(dt, head) {
+  const w = corr.ward; if (!w) return;
+  const d = Math.hypot(head.x - w.x, head.z - w.front), inStore = corridor.visible && Math.abs(head.x - w.x) < 1.6 && head.z < CZ1;
+  const vol = w.open && inStore ? THREE.MathUtils.clamp(1.2 - d * 0.3, 0.15, 1) : 0;
+  if (!vol) { if (narniaSnd.el && !narniaSnd.el.paused) narniaSnd.el.pause(); return; }
+  narniaSnd.birdT -= dt; if (narniaSnd.birdT <= 0) { narniaSnd.birdT = 0.4 + Math.random() * 1.8; birdChirp(0.025 * vol); }
+  if (narniaSnd.el) narniaSnd.el.volume = Math.min(1, vol * 0.8);
+  narniaSnd.voiceT -= dt;
+  if (narniaSnd.voiceT <= 0) {
+    narniaSnd.voiceT = 12 + Math.random() * 10;
+    const el = narniaSnd.el || (narniaSnd.el = new Audio()); el.src = `audio/narnia/w${narniaSnd.voice++ % 4}.mp3`; el.volume = Math.min(1, vol * 0.8); el.play().catch(() => {});
   }
 }
 function closeWardrobe() { const w = corr.ward; if (!w) return; w.open = false; w.ang = 0; w.mask.visible = false; w.narnia.visible = false; w.back.visible = true; for (const d of w.doors) d.pivot.rotation.y = 0; }
@@ -7908,6 +7934,7 @@ function updateCorridor(t, dt, head) {
   if (Math.hypot(head.x - 5.4, head.z - CZ1) < 1.0 && !corr.rattled) { corr.rattled = true; tone(260, 0.06); tone(240, 0.06, 0.12); }
   if (Math.hypot(head.x - 5.4, head.z - CZ1) > 1.6) corr.rattled = false;
   updateWardrobe(t, dt, head);
+  updateNarniaSound(dt, head);
 }
 for (const code of Object.keys(ROOMS)) corrRoom(code);
 
