@@ -7848,7 +7848,7 @@ function buildNarnia(x, z0) {
 }
 function openWardrobe() {
   const w = corr.ward; if (!w || w.open) return;
-  w.open = true; w.mask.visible = true; w.narnia.visible = true; w.back.visible = false; narniaSnd.voiceT = 4; narniaSnd.voice = 0;
+  w.open = true; w.mask.visible = true; w.narnia.visible = true; w.back.visible = false; narniaSnd.voiceT = 4; narniaSnd.voice = 0; narniaLoad();
   tone(150, 0.4, 0, 0.05); pxNoise(4, { type: 'lowpass', f: 900, vol: 0.08, attack: 0.6, release: 2.5 });      // a breath of cold air
   [1320, 1760, 1568, 2093].forEach((f, i) => tone(f, 0.5, 0.6 + i * 0.25, 0.015));                             // ...and something like sleigh bells
 }
@@ -7865,7 +7865,12 @@ function updateWardrobe(t, dt, head) {
   }
 }
 // what you hear through the open wardrobe: birdsong, and now and then a woman's voice far off down the path
-const narniaSnd = { birdT: 0.5, voiceT: 5, voice: 0, el: null };
+const narniaSnd = { birdT: 0.5, voiceT: 5, voice: 0, bufs: [], gain: null, src: null };
+// the voice goes through the same audio engine as the birds (no separate <audio> element for the browser to block)
+async function narniaLoad() {
+  if (narniaSnd.bufs.length || narniaSnd.loading || !actx) return; narniaSnd.loading = true;
+  for (let i = 0; i < 4; i++) { try { const r = await fetch(`audio/narnia/w${i}.mp3`); narniaSnd.bufs[i] = await actx.decodeAudioData(await r.arrayBuffer()); } catch {} }
+}
 function birdChirp(vol) {
   if (!actx || actx.state !== 'running') return;
   const t0 = actx.currentTime, f = 2600 + Math.random() * 2200, n = 2 + (Math.random() * 5 | 0), gap = 0.06 + Math.random() * 0.08;
@@ -7881,13 +7886,16 @@ function updateNarniaSound(dt, head) {
   const w = corr.ward; if (!w) return;
   const d = Math.hypot(head.x - w.x, head.z - w.front), inStore = corridor.visible && Math.abs(head.x - w.x) < 1.6 && head.z < CZ1;
   const vol = w.open && inStore ? THREE.MathUtils.clamp(1.2 - d * 0.3, 0.15, 1) : 0;
-  if (!vol) { if (narniaSnd.el && !narniaSnd.el.paused) narniaSnd.el.pause(); return; }
+  if (narniaSnd.gain) narniaSnd.gain.gain.setTargetAtTime(vol * 0.9, actx.currentTime, 0.1);
+  if (!vol) return;
   narniaSnd.birdT -= dt; if (narniaSnd.birdT <= 0) { narniaSnd.birdT = 0.4 + Math.random() * 1.8; birdChirp(0.025 * vol); }
-  if (narniaSnd.el) narniaSnd.el.volume = Math.min(1, vol * 0.8);
   narniaSnd.voiceT -= dt;
-  if (narniaSnd.voiceT <= 0) {
-    narniaSnd.voiceT = 12 + Math.random() * 10;
-    const el = narniaSnd.el || (narniaSnd.el = new Audio()); el.src = `audio/narnia/w${narniaSnd.voice++ % 4}.mp3`; el.volume = Math.min(1, vol * 0.8); el.play().catch(() => {});
+  const buf = narniaSnd.bufs[narniaSnd.voice % 4];
+  if (narniaSnd.voiceT <= 0 && buf && actx?.state === 'running') {
+    narniaSnd.voiceT = 12 + Math.random() * 10; narniaSnd.voice++;
+    if (!narniaSnd.gain) { narniaSnd.gain = actx.createGain(); narniaSnd.gain.connect(actx.destination); }
+    narniaSnd.gain.gain.value = vol * 0.9;
+    const src = actx.createBufferSource(); src.buffer = buf; src.connect(narniaSnd.gain); src.start();
   }
 }
 function closeWardrobe() { const w = corr.ward; if (!w) return; w.open = false; w.ang = 0; w.mask.visible = false; w.narnia.visible = false; w.back.visible = true; for (const d of w.doors) d.pivot.rotation.y = 0; }
@@ -7901,7 +7909,7 @@ function updateNarniaReset(dt) {
     for (const r of corr.rooms) { if (r.door) { r.door.ang = r.door.target = 0; r.door.pivot.rotation.y = 0; } r.g.visible = false; }
     corr.inside = false; labDoor.target = 0; hinge.rotation.y = 0; outside = 'corridor';
     resetToStart(); showTitle();
-    setTimeout(() => say('Back already? I\'d stay away from that cupboard if I were you. The last student who went in came back forty years older and a king.'), 900);
+    setTimeout(() => say('Back already? I\'d stay away from that cupboard if I were you. The last student who went in came back forty years older and a king. Still hadn\'t finished his PhD, mind.'), 900);
   }
   if (R.t > 3.5) corr.reset = null;
 }
@@ -7939,7 +7947,7 @@ function updateCorridor(t, dt, head) {
 for (const code of Object.keys(ROOMS)) corrRoom(code);
 
 
-window.lab = { corr, corrDoors, openWardrobe, corridor, PX, comedy, darts, quiz, radio, notebook, loos, goUpstairs, throwDart, answerQuiz, XMAS, xmas, setChristmas, tv, toggleTV, pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
+window.lab = { narniaSnd, corr, corrDoors, openWardrobe, corridor, PX, comedy, darts, quiz, radio, notebook, loos, goUpstairs, throwDart, answerQuiz, XMAS, xmas, setChristmas, tv, toggleTV, pub, orderDrink, snow, doorOpenRequested, walkable, walkBy, get outside() { return outside; }, set outside(v) { outside = v; }, get dorisUnlocked() { return dorisUnlocked; }, pourPint, get frameError() { return frameError; }, shield, fitPanel, plugPort, fitLid, toggleLid, toggleShutter, get failing() { return failing; }, strike, doris, dorisSays, abyssOpened, dorisBubble, abyss, octo, marineSound, hinge, removeComponent, wearGoggles, GOGGLES, setShutter, labDoor, setLabLamp, get supervisor() { return supervisor; }, get irises() { return irises; }, opticHits, endGrabTest: (m) => { const st = { held: { obj: m, how: 't', mode: 'ray' } }; endGrab(st, 't'); }, setTier, LEVEL_SETS, gaussW, viewer, get viewing() { return viewing; }, setDesktopViewing: (v) => { desktopViewing = v; }, cards, cardSpots, blockedAt, setWavelength, laserState, laserCtl, THREE, scene, microscope, game, setMode, showTitle, pressButton, LEVELS, spawn, components, componentsUsed, loadLevel, startLevel, joystick, scopeState, get levels() { return LEVELS; }, pressPad, turnFocus, setFocus, camera, orbit, table, laser, buildGlove, setGloveCurl, buildGoalPort, buildBeamBlockerBox, traceBeam, rotateBy };
 
 let frameError = null;
 function reportError(e) {
