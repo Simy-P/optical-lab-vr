@@ -1488,15 +1488,20 @@ const walkKeys = new Set();
 addEventListener('keydown', (e) => { const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) && !intro.active) walkKeys.add(k); });
 addEventListener('keyup', (e) => walkKeys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => walkKeys.clear());
+const deskVel = V();
 function desktopWalk(dt) {
-  if (renderer.xr.isPresenting || !walkKeys.size) return;
+  if (renderer.xr.isPresenting) return;
   const f = (walkKeys.has('w') || walkKeys.has('arrowup') ? 1 : 0) - (walkKeys.has('s') || walkKeys.has('arrowdown') ? 1 : 0);
   const r = (walkKeys.has('d') || walkKeys.has('arrowright') ? 1 : 0) - (walkKeys.has('a') || walkKeys.has('arrowleft') ? 1 : 0);
-  if (!f && !r) return;
-  const fwd = V().subVectors(orbit.target, camera.position); fwd.y = 0; fwd.normalize();
-  const right = V().crossVectors(fwd, UP);
-  const d = fwd.multiplyScalar(f).addScaledVector(right, r).normalize().multiplyScalar(2.2 * dt);
-  walkBy(d.x, d.z);
+  const target = V();
+  if (f || r) {
+    const fwd = V().subVectors(orbit.target, camera.position); fwd.y = 0; fwd.normalize();
+    const right = V().crossVectors(fwd, UP);
+    target.copy(fwd.multiplyScalar(f).addScaledVector(right, r)).setLength(2.2);
+  }
+  deskVel.lerp(target, Math.min(1, dt * (f || r ? 7 : 10)));                 // ease in and out
+  if (deskVel.lengthSq() < 1e-5) { deskVel.set(0, 0, 0); return; }
+  walkBy(deskVel.x * dt, deskVel.z * dt);
 }
 
 // ── pints
@@ -6228,18 +6233,28 @@ function turnRig(ang) {                       // rotate the play space about you
   rig.position.sub(head).applyAxisAngle(UP, ang).add(head);
   rig.rotation.y += ang;
 }
+// thumbstick walking and turning, eased: you speed up and slow down over a fraction of a second instead of lurching,
+// small stick movements give slow, fine movement, and smooth turning ramps in and out
+const loco = { vel: V(), turnV: 0 };
+const stickCurve = (m, dz) => { const k = THREE.MathUtils.clamp((m - dz) / (1 - dz), 0, 1); return k * k * (1.6 - 0.6 * k); };
 function locomotion(st, gp, dt) {
   const x = gp.axes[2] ?? 0, y = gp.axes[3] ?? 0;
   if (st.src.handedness === vrPrefs.moveHand) {
-    if (Math.hypot(x, y) < 0.2) return;
-    const q = camera.getWorldQuaternion(new THREE.Quaternion());     // where you're looking, including turns
-    const fwd = V(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
-    const right = V().crossVectors(fwd, UP);
-    const mv = V().addScaledVector(fwd, -y * 1.4 * dt).addScaledVector(right, x * 1.4 * dt);
-    walkBy(mv.x, mv.z);                    // the lab, and (when the door gives onto Snowsfields) the street and the pub
+    const mag = Math.hypot(x, y), k = stickCurve(Math.min(1, mag), 0.15), target = V();
+    if (k > 0) {
+      const q = camera.getWorldQuaternion(new THREE.Quaternion());   // where you're looking, including turns
+      const fwd = V(0, 0, -1).applyQuaternion(q); fwd.y = 0; fwd.normalize();
+      const right = V().crossVectors(fwd, UP);
+      target.addScaledVector(fwd, -y / mag).addScaledVector(right, x / mag).setLength(1.5 * k);
+    }
+    const rate = target.lengthSq() > loco.vel.lengthSq() ? 7 : 10;      // ease in, stop a little quicker
+    loco.vel.lerp(target, Math.min(1, dt * rate));
+    if (loco.vel.lengthSq() < 1e-6) { loco.vel.set(0, 0, 0); return; }
+    walkBy(loco.vel.x * dt, loco.vel.z * dt);    // the lab, and (when the door gives onto Snowsfields) the street and the pub
   } else if (vrPrefs.turn === 'smooth') {
-    const ax = Math.abs(x);
-    if (ax > 0.15) turnRig(-Math.sign(x) * THREE.MathUtils.inverseLerp(0.15, 1, ax) * 100 * DEG * dt);   // up to 100°/s
+    const target = -Math.sign(x) * stickCurve(Math.abs(x), 0.15) * 95 * DEG;      // up to 95°/s
+    loco.turnV += (target - loco.turnV) * Math.min(1, dt * 9);
+    if (Math.abs(loco.turnV) > 0.002) turnRig(loco.turnV * dt); else loco.turnV = 0;
   } else {
     if (Math.abs(x) > 0.7 && !st.turnLatch) { st.turnLatch = true; turnRig(-Math.sign(x) * (vrPrefs.turn === 'snap30' ? 30 : 45) * DEG); }
     if (Math.abs(x) < 0.3) st.turnLatch = false;
