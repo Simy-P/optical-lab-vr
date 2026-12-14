@@ -1362,7 +1362,7 @@ function toggleTV() {
     if (next) { const was = tv.on; tv.on = true; tv.t = 0; tv.led.material.color.set(0x2aff5a);
       if (!was) { const x = tv.canvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, tv.canvas.width, tv.canvas.height); tv.tex.needsUpdate = true; }
       tvChannel(next); return; }
-    tvChannel(0); tv.on = false; tv.led.material.color.set(0xff2a2a); drawTVOff(); setTVIframe(false); return;
+    tvChannel(0); tv.on = false; tv.userOff = true; tv.led.material.color.set(0xff2a2a); drawTVOff(); setTVIframe(false); return;
   }
   tv.on = !tv.on; tv.t = 0; tone(tv.on ? 660 : 330, 0.06);
   if (tv.on) { const x = tv.canvas.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, tv.canvas.width, tv.canvas.height); tv.tex.needsUpdate = true; }
@@ -1413,7 +1413,7 @@ function updateTV(t, dt) {
     if (show && v.paused && tv.wantPlay) v.play().catch(() => {});
     if (!show && !v.paused) v.pause();
     const d = tv.screen.getWorldPosition(_tvP).distanceTo(camera.getWorldPosition(_tvQ));
-    v.volume = Math.max(0, Math.min(1, 1.6 / Math.max(1, d)));
+    v.volume = Math.max(0, Math.min(1, 1.6 / Math.max(1, d))) * (PX.up ? 0.08 : 1);
     setTVIframe(false); return;
   }
   if (tv.on && !desktop) { tv.t += dt; if (tv.t > 0.05) { tv.t = 0; drawLaserShow(t); } }
@@ -1531,7 +1531,7 @@ function pubAmbience(on) {
     const gn = actx.createGain(); gn.gain.value = 0; src.connect(bp).connect(gn).connect(actx.destination); src.start();
     snow.murmur = { gn, next: 2 };
   }
-  snow.murmur.gn.gain.setTargetAtTime(on ? 0.06 : 0, actx.currentTime, 0.4);
+  snow.murmur.gn.gain.setTargetAtTime(on ? (PX.up ? 0.012 : 0.06) : 0, actx.currentTime, 0.4);
 }
 const SNOW_SAY = [
   "Is that... Snowsfields? Fine. One drink at The Miller, then back to the alignment.",
@@ -7034,7 +7034,7 @@ const pxFaceCam = (o) => { const p = camera.getWorldPosition(V()); o.lookAt(p.x,
 const upG = new THREE.Group(); upG.visible = false; snowG.add(upG);
 const comedy = { joke: -1, phase: 'wait', t: 2, comic: null, bubble: null, crowd: [], laughT: 0, el: null, voice: true };
 // how long each recorded line runs (audio/comedy/jNNa.mp3 = set-up, jNNb.mp3 = punchline)
-const JOKE_LEN = [[2.6, 1.71], [2.62, 1.79], [2.97, 2.86], [2.73, 1.86], [2.18, 2.47], [3.14, 3.03], [2.56, 2.2], [2.2, 4.99], [2.39, 2.73], [2.6, 3.61], [3.09, 4.12], [4.03, 3.07], [2.77, 2.69], [3.01, 3.39], [3.39, 1.73]];
+const JOKE_LEN = [[2.6, 1.71], [2.62, 1.79], [2.97, 2.86], [2.73, 1.86], [2.18, 2.47], [3.14, 3.03], [2.56, 2.2], [2.2, 4.99], [2.39, 2.73], [2.6, 3.61], [3.09, 4.12], [4.03, 3.07], [2.77, 2.69], [3.01, 3.39], [3.39, 1.73], [3.01, 3.75], [3.5, 3.39], [2.33, 2.92], [2.11, 3.03], [2.62, 1.54], [2.84, 5.89], [3.07, 2.86], [3.71, 4.37], [2.52, 2.3], [2.35, 4.54], [2.35, 3.65], [3.93, 6.59], [2.88, 4.29], [3.35, 3.8], [3.07, 3.37], [2.86, 3.46], [2.52, 1.02], [3.33, 3.11], [2.77, 4.8], [2.15, 2.3], [2.65, 2.26], [2.79, 4.59], [3.35, 3.26], [3.84, 2.92], [2.52, 3.88]];
 function comicSay(i, part) {                 // the comic's own (synthesised) voice; the browser's speech engine if the file won't play
   const text = JOKES[i][part === 'a' ? 0 : 1];
   if (comedy.voice) {
@@ -7063,6 +7063,31 @@ const JOKES = [
   ['I wear laser goggles everywhere now.', 'My doctor says I\'m OD-ing.'],
   ['What\'s a deformable mirror\'s favourite exercise?', 'Yoga. It\'s very flexible about its aberrations.'],
   ['They say the beam\'s invisible at 1064.', 'So is my funding.'],
+  ["I've been working on a microscope for ten years.", "Honestly, I'm starting to see the bigger picture. Barely."],
+  ["My supervisor asked if the beam was collimated.", "I said, it's parallel to my career: going nowhere."],
+  ["Why did the mirror get a promotion?", "It always reflected well on management."],
+  ["I bought a cheap lens online.", "Turns out it was a bit of a con. Cave."],
+  ["What do you call a laser that tells jokes?", "A stand-up wave."],
+  ["I told my mum I work with lasers.", "She said, as long as you're being careful. I said, I'm wearing goggles, mum. Mostly."],
+  ["Why are fibre optic engineers so calm?", "They're totally internally reflected."],
+  ["I asked the barman for something refreshing and refractive.", "He gave me a G and T with an index of one point three three."],
+  ["My lab partner and I broke up.", "We just weren't in phase any more."],
+  ["What's a photon's favourite pub game?", "Darts. It never misses. It just takes every possible path at once."],
+  ["Adaptive optics is amazing.", "It's the only thing in my life that corrects itself."],
+  ["My grant proposal was rejected for being unfocused.", "So I resubmitted it with a cylindrical lens. Now it's only unfocused in one direction."],
+  ["The safety officer caught me without goggles.", "I said, I didn't see that coming. He said, that's rather the point."],
+  ["Why did the two-photon microscope go to therapy?", "It only gets excited when two things happen at once."],
+  ["I asked the deformable mirror how it was doing.", "It said, I've been better. And then it changed shape."],
+  ["My office is next to the laser lab.", "There's an interlock on the door. And on my heart."],
+  ["Schr\u00f6dinger's cat walks into The Miller.", "And doesn't."],
+  ["How do you organise a party for optical physicists?", "You don't. They just align themselves eventually."],
+  ["My experiment finally worked last night.", "Nobody saw it. Typical. It was at 1064 nm."],
+  ["What did the iris say to the beam?", "Stay centred, and you'll go far."],
+  ["I've got a joke about the speed of light.", "But you'd never get it in time."],
+  ["Why don't microscopists play hide and seek?", "Because good luck hiding from someone with a 100x objective."],
+  ["My supervisor wears a Santa hat all year.", "He says it's for morale. Nobody has asked whose."],
+  ["I tried to impress a date with my polarised sunglasses.", "She saw right through me. Well, half of me."],
+  ["They told me to go towards the light.", "I said, which wavelength? And they said, sir, this is a pub."],
 ];
 function buildUpstairs() {
   const g = upG, Y = UP_Y, W = UPR.x1 - UPR.x0, D = UPR.z1 - UPR.z0, cx = (UPR.x0 + UPR.x1) / 2, cz = (UPR.z0 + UPR.z1) / 2;
@@ -7171,7 +7196,7 @@ function updateTrip(dt) {
       T.from = T.up ? [UPR.x0 - 0.3, -19.2] : [-3.75, -19.2]; T.to = T.up ? [-2.35, -19.2] : [-2.45, -19.2];
       pxSetPos(T.from[0], T.from[1], T.up ? -0.25 : 0.25);
       if (!renderer.xr.isPresenting) { orbit.target.set(camera.position.x + 1.5, camera.position.y - 0.05, camera.position.z); orbit.update(); }
-      if (T.up) { pxNoise(1.2, { type: 'bandpass', f: 600, q: 0.7, vol: 0.05 }); if (comedy.phase === 'wait') comedy.t = 2.0; }
+      if (T.up) { pxNoise(1.2, { type: 'bandpass', f: 600, q: 0.7, vol: 0.05 }); comedy.order = JOKES.map((_, k) => k).sort(() => Math.random() - 0.5); comedy.phase = 'wait'; comedy.t = 2.0; comedy.bubble.set(''); }
     }
   } else {
     T.t2 += dt; const k = sm(T.t2 / 1.0);
@@ -7206,7 +7231,7 @@ function updateComedy(t, dt) {
   if (!PX.up) { if (c.el && !c.el.paused) c.el.pause(); return; }
   c.t -= dt;
   if (c.t > 0) return;
-  if (c.phase === 'wait' || c.phase === 'laugh') { c.joke = (c.joke + 1) % JOKES.length; c.bubble.set(JOKES[c.joke][0]); comicSay(c.joke, 'a'); c.phase = 'setup'; c.t = JOKE_LEN[c.joke][0] + 0.9; }
+  if (c.phase === 'wait' || c.phase === 'laugh') { if (!c.order?.length) c.order = JOKES.map((_, k) => k).sort(() => Math.random() - 0.5); c.joke = c.order.pop(); c.bubble.set(JOKES[c.joke][0]); comicSay(c.joke, 'a'); c.phase = 'setup'; c.t = JOKE_LEN[c.joke][0] + 0.9; }
   else if (c.phase === 'setup') { c.bubble.set(JOKES[c.joke][1], '#7a1010'); comicSay(c.joke, 'b'); c.phase = 'punch'; c.t = JOKE_LEN[c.joke][1] + 0.35; }
   else if (c.phase === 'punch') { const big = Math.random() < 0.6; pxLaugh(big ? 1.2 : 0.6); if (big && Math.random() < 0.4) pxApplause(2); c.laughT = big ? 2.6 : 1.4; c.phase = 'laugh'; c.t = 4.2; }
 }
@@ -7392,6 +7417,7 @@ const RADIO_STREAMS = [
   { name: '181.FM Star 90s', url: 'https://listen.181fm.com/181-star90s_128k.mp3' },
   { name: '90s90s', url: 'https://streams.90s90s.de/main/mp3-192/streams.90s90s.de/' },
   { name: '181.FM 90s Dance', url: 'https://listen.181fm.com/181-90sdance_128k.mp3' },
+  { name: '181.FM The Mix', url: 'https://listen.181fm.com/181-themix_128k.mp3' },
 ];
 const RADIO_XMAS = [                                                  // when the Christmas theme is on
   { name: '90s90s Christmas', url: 'https://streams.90s90s.de/christmas/mp3-192/streams.90s90s.de/' },
@@ -7418,8 +7444,10 @@ async function radioStations() {
   for (const host of ['de1', 'nl1', 'at1']) {                         // and more stations from the Radio Browser directory
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
-      const r = await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=${theme === 'xmas' ? 'christmas' : '90s'}&hidebroken=true&order=votes&reverse=true&limit=60`, { signal: ctl.signal });
-      const js = await r.json(); if (radio.theme !== theme) return;
+      const get = async (tag) => (await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=${tag}&hidebroken=true&order=votes&reverse=true&limit=40`, { signal: ctl.signal })).json();
+      const lists = theme === 'xmas' ? [await get('christmas')] : [await get('90s'), await get('2000s')];
+      const js = []; for (let k = 0; k < 40; k++) for (const l of lists) if (l[k]) js.push(l[k]);              // 90s and 00s, alternately
+      if (radio.theme !== theme) return;
       const seen = new Set(radio.stations.map((s) => s.name)), skip = theme === 'xmas' ? /talk|news|weihnacht|navidad|noel|kerst|russian|polska/i : /talk|news|country|hip ?hop|rap|metal|techno|trance|deutsch|german|russian|latin|polska/i;
       for (const s of js) {
         if (!/^https:/.test(s.url_resolved) || !/mp3|aac/i.test(s.codec) || skip.test(s.tags + ' ' + s.name)) continue;
@@ -7444,6 +7472,7 @@ function radioPlay() {                                               // tune in 
   el.play().catch(() => {}); drawRadio();
 }
 function radioPrime() {                                              // the first click anywhere: tune in, silently until you're in the pub
+  if (tv.vid && !tv.primed) { tv.primed = true; tv.vid.src = TV_FILES[0]; tv.vid.muted = true; tv.vid.play().then(() => { tv.vid.pause(); tv.vid.muted = false; }).catch(() => { tv.vid.muted = false; }); }
   if (!comedy.el) { comedy.el = new Audio('audio/comedy/j00a.mp3'); comedy.el.volume = 0; comedy.el.play().then(() => comedy.el.pause()).catch(() => {}); }
   if (radio.primed || !radio.on) return; radio.primed = true; radioPlay(); radioStations();
 }
@@ -7473,7 +7502,7 @@ function buildRadio() {
   body.userData.onClick = () => { if (!radio.on) radioPower(true); else radioPlay(); }; clickables.push(body);
   radio.lcd = { c, t }; drawRadio();
   pxPlane(0.22, 0.1, new THREE.MeshBasicMaterial({ map: canvasTexture(256, 116, (g, w, h) => { g.fillStyle = '#f4efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; g.font = 'bold 26px system-ui'; g.textAlign = 'center';
-    g.fillText('90s RADIO', w / 2, 40); g.font = '20px system-ui'; g.fillText('red: on/off · green: next', w / 2, 80); }) }), x + 0.32, y + 0.06, z + 0.05, 0, P);
+    g.fillText(xmas.on ? 'XMAS / 90s RADIO' : '90s / 00s RADIO', w / 2, 40); g.font = '20px system-ui'; g.fillText('red: on/off · green: next', w / 2, 80); }) }), x + 0.32, y + 0.06, z + 0.05, 0, P);
 }
 function drawRadio() {
   if (!radio.lcd) return; const g = radio.lcd.c.getContext('2d');
@@ -7545,6 +7574,10 @@ function tipsyJitter(t) {
 function buildPubExtras() { buildUpstairs(); buildStairDoor(); buildDarts(); buildQuiz(); buildLoos(); buildRadio(); buildNotebook(); }
 function updatePubExtras(t, dt, head) {
   updateTrip(dt);
+  if (PX.up !== PX.wasUp) { PX.wasUp = PX.up; if (snow.inPub) pubAmbience(true); }                     // the murmur from the bar drops away upstairs
+  // the TV comes on with the first film when you walk into the bar (unless you've switched it off yourself)
+  if (snow.active && snow.inPub && !PX.wasInPub && !tv.on && !tv.userOff && !PX.up) toggleTV();
+  PX.wasInPub = snow.active && snow.inPub;
   if (snow.active) {
     // the door at the foot of the stairs, and the one back down
     if (!PX.trip && !PX.up && head.x > -3.3 && head.x < -2.95 && head.z > -19.6 && head.z < -18.8) goUpstairs(true);
