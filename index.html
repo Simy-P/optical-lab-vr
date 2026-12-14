@@ -7321,62 +7321,64 @@ function updateLoos(dt) {
   for (const d of loos.dryers) { d.on = Math.max(0, d.on - dt); d.led.material.color.set(d.on ? 0x3aff5a : 0x113311); }
 }
 
-// ── the radio behind the bar. Station 1 is Miller FM: original 90s-style dance and indie tunes made live in the
-// browser, so there is always music. After it come your own tunes (music/playlist.json) and real 90s internet radio
-// stations; if a stream doesn't start within a few seconds the radio says NO SIGNAL and moves on.
-const radio = { el: null, on: true, stations: [], idx: 0, looked: false, lcd: null, name: 'Miller FM', status: '', started: false, waitT: 0, vol: 0 };
+// ── the radio behind the bar: live 90s internet radio. It starts on Radio BOB!'s 90s station; the green button
+// tries the next one (your own tunes in music/playlist.json first if you've made one). A station that won't start
+// in a few seconds shows NO SIGNAL and the radio moves on. Browsers only let a page start sound from a click or
+// trigger press, so the radio tunes in on your first click (or the Enter VR press) and then just fades in and out.
+const radio = { el: null, on: true, stations: [], idx: 0, looked: false, lcd: null, name: 'Radio BOB! 90s', status: '', primed: false, waitT: 0, vol: 0, quietT: 0 };
 const RADIO_STREAMS = [
-  { name: 'Radio BOB! 90s Rock', url: 'https://streams.radiobob.de/bob-90srock/mp3-128/streams.radiobob.de/' },
-  { name: '90s90s Pop', url: 'https://streams.90s90s.de/pop/mp3-192/streams.90s90s.de/' },
+  { name: 'Radio BOB! 90s', url: 'https://streams.radiobob.de/bob-90srock/mp3-128/streams.radiobob.de/' },
   { name: '181.FM Star 90s', url: 'https://listen.181fm.com/181-star90s_128k.mp3' },
+  { name: '90s90s', url: 'https://streams.90s90s.de/main/mp3-192/streams.90s90s.de/' },
   { name: '181.FM 90s Dance', url: 'https://listen.181fm.com/181-90sdance_128k.mp3' },
 ];
+radio.stations = RADIO_STREAMS.map((s) => ({ ...s }));
 async function radioStations() {
   if (radio.looked) return; radio.looked = true;
-  const found = [{ name: 'Miller FM', gen: true }];
   try {                                                               // your own music, if there's a music/playlist.json
     const r = await fetch('music/playlist.json', { cache: 'no-store' });
-    if (r.ok) { const list = await r.json(); if (Array.isArray(list) && list.length) found.push({ name: 'The Miller jukebox', files: list.map((f) => 'music/' + f), k: 0 }); }
+    if (r.ok) { const list = await r.json(); if (Array.isArray(list) && list.length) radio.stations.splice(1, 0, { name: 'The Miller jukebox', files: list.map((f) => 'music/' + f), k: 0 }); }
   } catch {}
-  for (const s of RADIO_STREAMS) found.push({ ...s });
-  for (const host of ['de1', 'nl1', 'at1']) {                         // and popular 90s stations from the Radio Browser directory
+  for (const host of ['de1', 'nl1', 'at1']) {                         // and more 90s stations from the Radio Browser directory
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
       const r = await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=90s&hidebroken=true&order=votes&reverse=true&limit=60`, { signal: ctl.signal });
-      const js = await r.json(), seen = new Set(found.map((s) => s.name));
+      const js = await r.json(), seen = new Set(radio.stations.map((s) => s.name));
       for (const s of js) {
         if (!/^https:/.test(s.url_resolved) || !/mp3|aac/i.test(s.codec) || /talk|news|country|hip ?hop|rap|metal|techno|trance|deutsch|german|russian|latin|polska/i.test(s.tags + ' ' + s.name)) continue;
-        const n = s.name.trim().slice(0, 24); if (seen.has(n)) continue; seen.add(n); found.push({ name: n, url: s.url_resolved }); if (found.length >= 12) break;
+        const n = s.name.trim().slice(0, 24); if (seen.has(n)) continue; seen.add(n); radio.stations.push({ name: n, url: s.url_resolved }); if (radio.stations.length >= 12) break;
       }
       break;
     } catch {}
   }
-  radio.stations = found;
 }
-function radioPlay() {
-  const st = radio.stations[radio.idx % radio.stations.length]; if (!st) return;
-  radio.name = st.name; radio.status = '';
-  if (st.gen) { radio.el?.pause(); millerFM.start(); drawRadio(); return; }
-  millerFM.stop();
-  if (!radio.el) {
-    radio.el = new Audio(); radio.el.preload = 'none';
-    radio.el.addEventListener('error', () => { if (radio.on && !radio.stations[radio.idx % radio.stations.length]?.gen) radioNoSignal(); });
-    radio.el.addEventListener('ended', () => { const s = radio.stations[radio.idx % radio.stations.length]; if (s?.files) { s.k = (s.k + 1) % s.files.length; radioPlay(); } });
-    radio.el.addEventListener('playing', () => { radio.waitT = 0; radio.status = ''; drawRadio(); });
-  }
-  radio.el.src = st.files ? st.files[st.k] : st.url; radio.el.volume = radio.vol;
-  radio.waitT = 6; radio.status = 'tuning…';
-  radio.el.play().catch(() => {}); drawRadio();
+function radioEl() {
+  if (radio.el) return radio.el;
+  const el = radio.el = new Audio(); el.preload = 'none';
+  el.addEventListener('error', () => { if (radio.on && radio.primed) radioNoSignal(); });
+  el.addEventListener('ended', () => { const s = radio.stations[radio.idx % radio.stations.length]; if (s?.files) { s.k = (s.k + 1) % s.files.length; radioPlay(); } });
+  el.addEventListener('playing', () => { radio.waitT = 0; radio.status = ''; drawRadio(); });
+  return el;
 }
+function radioPlay() {                                               // tune in to the current station (call from a click when you can)
+  const st = radio.stations[radio.idx % radio.stations.length], el = radioEl(); if (!st) return;
+  radio.name = st.name; radio.status = 'tuning…'; radio.waitT = 8;
+  el.src = st.files ? st.files[st.k] : st.url; el.volume = radio.vol;
+  el.play().catch(() => {}); drawRadio();
+}
+function radioPrime() {                                              // the first click anywhere: tune in, silently until you're in the pub
+  if (radio.primed || !radio.on) return; radio.primed = true; radioPlay(); radioStations();
+}
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, radioPrime, { capture: true, passive: true });
+renderer.xr.addEventListener('sessionstart', () => { const s = renderer.xr.getSession(); s?.addEventListener('selectstart', radioPrime); s?.addEventListener('squeezestart', radioPrime); });
 function radioNoSignal() {                                           // a dead stream: say so, then try the next one
   radio.status = 'NO SIGNAL'; radio.waitT = 0; drawRadio(); radio.el?.pause();
   setTimeout(() => { if (radio.on && radio.status === 'NO SIGNAL') { radio.idx++; radioPlay(); } }, 1500);
 }
-async function radioPower(on) {
+function radioPower(on) {
   radio.on = on; drawRadio();
-  if (!on) { radio.el?.pause(); millerFM.stop(); return; }
-  if (!radio.stations.length) radio.stations = [{ name: 'Miller FM', gen: true }];
-  radioPlay(); radioStations();                                       // Miller FM straight away; the rest load in the background
+  if (!on) { radio.el?.pause(); return; }
+  radio.primed = true; radioPlay(); radioStations();
 }
 function buildRadio() {
   const P = snow.pubIn, x = 2.05, y = 1.1, z = -22.74;
@@ -7390,7 +7392,7 @@ function buildRadio() {
   const next = () => { if (!radio.on) return radioPower(true); radio.idx++; radioPlay(); tone(700, 0.04); };
   btn(0xc82020, -0.04, () => { radioPower(!radio.on); tone(500, 0.04); });
   btn(0x2a8a3a, 0.04, next);
-  body.userData.onClick = next; clickables.push(body);
+  body.userData.onClick = () => { if (!radio.on) radioPower(true); else radioPlay(); }; clickables.push(body);
   radio.lcd = { c, t }; drawRadio();
   pxPlane(0.22, 0.1, new THREE.MeshBasicMaterial({ map: canvasTexture(256, 116, (g, w, h) => { g.fillStyle = '#f4efe4'; g.fillRect(0, 0, w, h); g.fillStyle = '#222'; g.font = 'bold 26px system-ui'; g.textAlign = 'center';
     g.fillText('90s RADIO', w / 2, 40); g.font = '20px system-ui'; g.fillText('red: on/off · green: next', w / 2, 80); }) }), x + 0.32, y + 0.06, z + 0.05, 0, P);
@@ -7402,95 +7404,17 @@ function drawRadio() {
 }
 function updateRadio(head, dt) {
   const inPub = snow.active && snow.inPub, near = snow.active ? pxDist(head, 2.05, -22.74) : 99;
-  if (radio.on && snow.active && !radio.started && actx?.state === 'running') { radio.started = true; radioPower(true); }
   let v = 0;
-  if (snow.active && radio.on) v = PX.up ? 0.05 : inPub ? 0.2 + 0.35 * Math.max(0, 1 - near / 9) : Math.max(0, 0.12 - pxDist(head, SN.pubDoorX, SN.pubFront) * 0.012);
+  if (snow.active && radio.on) v = PX.up ? 0.06 : inPub ? 0.25 + 0.4 * Math.max(0, 1 - near / 9) : Math.max(0, 0.15 - pxDist(head, SN.pubDoorX, SN.pubFront) * 0.012);
   radio.vol = THREE.MathUtils.clamp(v, 0, 1);
-  millerFM.volume(radio.vol);
-  const st = radio.stations[radio.idx % radio.stations.length];
-  if (!radio.el || !st || st.gen) return;
-  radio.el.volume = radio.vol;
-  if (radio.waitT > 0) { radio.waitT -= dt; if (radio.waitT <= 0 && radio.el.readyState < 3) radioNoSignal(); }
-  if (v > 0 && radio.el.paused && radio.on && radio.el.src && radio.status !== 'NO SIGNAL') radio.el.play().catch(() => {});
-  if (v === 0 && !radio.el.paused) radio.el.pause();
+  const el = radio.el; if (!el || !radio.primed) return;
+  el.volume = radio.vol;
+  if (radio.waitT > 0) { radio.waitT -= dt; if (radio.waitT <= 0 && el.readyState < 3) radioNoSignal(); }
+  // stay tuned while you're anywhere near The Miller; after a minute back in the lab, stop streaming
+  radio.quietT = v > 0 ? 0 : radio.quietT + dt;
+  if (radio.on && el.paused && el.src && radio.status !== 'NO SIGNAL' && radio.quietT < 60 && (snow.active || radio.quietT < 1)) el.play().catch(() => {});
+  if (radio.quietT > 60 && !el.paused) el.pause();
 }
-
-// ── Miller FM: endless original 90s-flavoured tunes — eurodance, britpop-ish indie and big-beat — made in WebAudio
-const millerFM = (() => {
-  const S = { on: false, out: null, vol: 0, next: 0, step: 0, song: null, songLeft: 0, timer: 0 };
-  const midi = (n) => 440 * 2 ** ((n - 69) / 12);
-  const STYLES = [
-    { name: 'euro', bpm: 128, prog: [[57, 'm'], [53, ''], [48, ''], [55, '']], swing: 0 },     // Am F C G
-    { name: 'indie', bpm: 104, prog: [[52, ''], [59, ''], [61, 'm'], [57, '']], swing: 0 },   // E B C#m A
-    { name: 'bigbeat', bpm: 112, prog: [[50, 'm'], [50, 'm'], [55, ''], [53, '']], swing: 0.12 }, // Dm Dm G F
-  ];
-  function init() {
-    if (S.out || !actx) return;
-    S.out = actx.createGain(); S.out.gain.value = 0;
-    const comp = actx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
-    const lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 9000;   // a bit of "pub speaker"
-    S.out.connect(lp).connect(comp).connect(actx.destination);
-    const n = actx.sampleRate; S.noise = actx.createBuffer(1, n, n); const d = S.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  }
-  function newSong() {
-    const st = STYLES[(Math.random() * STYLES.length) | 0], key = ((Math.random() * 7) | 0) - 3;
-    S.song = { ...st, key, lead: Array.from({ length: 16 }, () => [0, 3, 7, 10, 12, 7, 5, 3][(Math.random() * 8) | 0]), dens: 0.5 + Math.random() * 0.4 };
-    S.songLeft = (st.name === 'euro' ? 96 : 80) * 16; S.step = 0;
-  }
-  const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0008, t + a + dec); };
-  function osc(type, f, t, dur, peak, dest, a = 0.005, filt) {
-    const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
-    let n = o; if (filt) { const bq = actx.createBiquadFilter(); bq.type = 'lowpass'; bq.frequency.setValueAtTime(filt, t); bq.Q.value = 3; o.connect(bq); n = bq; }
-    n.connect(g).connect(dest); env(g, t, a, peak, dur); o.start(t); o.stop(t + a + dur + 0.05); return o;
-  }
-  function noise(t, dur, peak, type, f, dest) {
-    const s = actx.createBufferSource(), bq = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = S.noise; bq.type = type; bq.frequency.value = f;
-    s.connect(bq).connect(g).connect(dest); env(g, t, 0.002, peak, dur); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
-  }
-  function kick(t, dest) { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12); o.connect(g).connect(dest); env(g, t, 0.002, 0.9, 0.3); o.start(t); o.stop(t + 0.4); }
-  function chord(root, q) { return [root, root + (q === 'm' ? 3 : 4), root + 7]; }
-  function step(t) {
-    const so = S.song, s = S.step, bar = Math.floor(s / 16), b = s % 16, beat = 60 / so.bpm / 4, dest = S.out;
-    const [r0, q] = so.prog[bar % 4], root = r0 + so.key, ch = chord(root, q), sec = Math.floor(bar / 8) % 4;   // sections: intro-ish, verse, chorus, break
-    const drums = sec !== 0 || bar % 8 >= 4, full = sec === 2;
-    if (so.name === 'euro') {
-      if (drums && b % 4 === 0) kick(t, dest);
-      if (drums && b % 4 === 2) noise(t, 0.05, 0.12, 'highpass', 7000, dest);                                         // offbeat hat
-      if (drums && (b === 4 || b === 12)) noise(t, 0.12, 0.22, 'bandpass', 1500, dest);                                 // clap
-      if (b % 4 === 2) osc('sawtooth', midi(root - 24), t, 0.12, 0.28, dest, 0.004, 900);                              // offbeat bass
-      if (full || sec === 1) { if ([0, 3, 6, 10, 12].includes(b)) for (const n of ch) for (const det of [-6, 6]) { const o = osc('sawtooth', midi(n + 12), t, 0.16, 0.05, dest, 0.003, 3200); o.detune.value = det; } }
-      if (full && b % 2 === 0) osc('square', midi(root + 24 + so.lead[(b / 2 + bar * 3) % 16]), t, 0.12, 0.06, dest, 0.004, 4000);
-      if (sec === 3 && b % 4 === 0) for (const n of ch) osc('triangle', midi(n + 12), t, 0.9, 0.06, dest, 0.01);   // piano-ish break
-    } else if (so.name === 'indie') {
-      if (drums && (b === 0 || b === 8 || b === 10)) kick(t, dest);
-      if (drums && (b === 4 || b === 12)) noise(t, 0.18, 0.3, 'bandpass', 1800, dest);
-      if (drums && b % 2 === 0) noise(t, 0.04, 0.08, 'highpass', 8000, dest);
-      if (b % 2 === 0) osc('sawtooth', midi(root - 12), t, 0.2, 0.22, dest, 0.004, 700);                                 // driving eighths
-      if (sec >= 1 && b % 2 === 0) for (const n of ch) for (const det of [-9, 9]) { const o = osc('sawtooth', midi(n + (full ? 12 : 0)), t, 0.22, 0.035, dest, 0.003, full ? 2600 : 1600); o.detune.value = det; }  // strummed guitar
-      if (full && b % 4 === 0) osc('sine', midi(root + 24 + so.lead[(bar * 4 + b / 4) % 16]), t, 0.5, 0.07, dest, 0.02);  // a singing line
-      if (sec === 3 && b === 0) for (const n of ch) osc('triangle', midi(n + 12), t, 1.6, 0.07, dest, 0.03);           // organ swell
-    } else {
-      const sw = b % 2 ? so.swing * beat : 0, tt = t + sw;
-      if (drums && (b === 0 || b === 7 || b === 10)) kick(tt, dest);
-      if (drums && (b === 4 || b === 12)) noise(tt, 0.22, 0.32, 'bandpass', 1300, dest);
-      if (drums && b % 2 === 0) noise(tt, 0.05, 0.1, 'highpass', 6000, dest);
-      if ([0, 3, 6, 8, 11, 14].includes(b)) osc('sawtooth', midi(root - 24), tt, 0.22, 0.3, dest, 0.004, 500);
-      if (sec >= 1 && b % 8 === 0) for (const n of ch) osc('square', midi(n + 12), tt, 0.4, 0.04, dest, 0.004, 1800);  // brass stab
-      if (full && b % 4 === 2) osc('square', midi(root + 12 + so.lead[(bar * 4 + b) % 16]), tt, 0.1, 0.05, dest, 0.003, 2500);
-    }
-    S.step++; S.songLeft--;
-    if (S.songLeft <= 0) { newSong(); S.next += 1.5; }                                                                    // a pause between songs
-  }
-  function tick() {
-    if (!S.on || !actx) return;
-    while (S.next < actx.currentTime + 0.25) { step(S.next); S.next += 60 / S.song.bpm / 4; }
-  }
-  return {
-    start() { if (!actx) return; init(); if (S.on) return; S.on = true; newSong(); S.next = actx.currentTime + 0.1; S.timer = setInterval(tick, 50); },
-    stop() { S.on = false; clearInterval(S.timer); if (S.out) S.out.gain.setTargetAtTime(0, actx.currentTime, 0.05); },
-    volume(v) { if (!S.out) return; S.out.gain.setTargetAtTime(S.on ? v * 0.55 : 0, actx.currentTime, 0.15); },
-  };
-})();
 
 // ── in the lab: the notebook on the wall (best time, fewest parts), and what a few drinks do to your aim
 const notebook = (() => { try { return JSON.parse(localStorage.getItem('opticalLabNotebook') || '{}'); } catch { return {}; } })();
