@@ -938,7 +938,7 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   // internal walls (from the plan): [x0, z0, x1, z1]
   SN.walls = [
     [-4.44, -23.75, -4.44, -19.93],                                        // between the two bars
-    [-7.05, -19.92, -3.41, -19.92], [-6.51, -18.18, -3.41, -18.18], [-3.45, -19.92, -3.45, -17.9],   // round the stairs
+    [-7.05, -19.92, -3.41, -19.92], [-6.51, -18.18, -3.41, -18.18], [-3.45, -19.92, -3.45, -19.61], [-3.45, -18.79, -3.45, -17.9],   // round the stairs (a door at the bottom)
     [-3.41, -18.51, -0.35, -18.51],                                        // the half wall past the stairs
     [-9.75, -19.88, -8.12, -19.88], [-8.12, -19.88, -8.12, -19.28], [-8.12, -18.32, -8.12, -16.78], [-9.75, -16.78, -8.12, -16.78],   // gents
     [-5.49, -16.33, -5.49, -15.25], [-2.49, -16.33, -2.49, -15.25], [-5.49, -16.33, -4.2, -16.33], [-3.13, -16.33, -2.49, -16.33],   // ladies
@@ -990,7 +990,7 @@ const decal = (map, extra = {}) => new THREE.MeshStandardMaterial({ map, transpa
   inPlane(1.5, 0.95, chalk(1.5, 0.95, [['ALES', 60], ['Miller\'s Mild · Focal Point IPA', 36], ['Dark Matter Stout', 36], ['Snowsfields Pale', 36], ['Guest: Doris\'s Ink Porter', 36]]), 1.35, 2.45, I.z1 + 0.02);
   // the stairs up to the comedy room, rising to the west
   const treadM = std(0x6b6e72, 0, 0.8);
-  for (let k = 0; k < 8; k++) { const x = -3.85 - k * 0.32, hgt = 0.38 * (k + 1); inBox(0.32, hgt, 1.6, treadM, x, hgt / 2, -19.05); }
+  for (let k = 0; k < 8; k++) { const x = -4.4 - k * 0.32, hgt = 0.38 * (k + 1); inBox(0.32, hgt, 1.6, treadM, x, hgt / 2, -19.05); }
   inPlane(1.4, 0.5, new THREE.MeshBasicMaterial({ map: canvasTexture(560, 200, (g, w, h) => { g.fillStyle = '#9b2b2c'; g.fillRect(0, 0, w, h);
     g.fillStyle = '#f4efe4'; g.textAlign = 'center'; g.font = 'bold 72px Impact, "Arial Narrow", Arial'; g.fillText('HOOPLA! IMPRO', w / 2, 92); g.font = 'bold 44px system-ui'; g.fillText('UPSTAIRS  ↑', w / 2, 160); }) }), -4.9, 2.4, -18.11);
   // the gents and the ladies: signs, a door leaf standing open, the fittings
@@ -1474,6 +1474,7 @@ function walkable(x, z) {
 }
 // move the player by (dx, dz), sliding along whatever stops them
 function walkBy(dx, dz) {
+  if (PX.trip) return;                                                  // walking through the HOOPLA! door
   const head = renderer.xr.isPresenting ? camera.getWorldPosition(V()) : camera.position.clone();
   const tryMove = (ax, az) => walkable(head.x + ax, head.z + az);
   let mx = dx, mz = dz;
@@ -6941,7 +6942,7 @@ function setChristmas(on, remember = false) {
     for (const [o, plain, red] of xmas.swaps) o.material = on ? red : plain;
     for (const b of xmas.blocks) { const i = PUB_BLOCKS.indexOf(b); if (on && i < 0) PUB_BLOCKS.push(b); if (!on && i >= 0) PUB_BLOCKS.splice(i, 1); }
   }
-  xmas.on = on;
+  xmas.on = on; xmas.onChange?.(on);
   const tl = introTitle?.userData.taglines; if (tl) { tl[0].visible = !on; tl[1].visible = on; }
   drawXmasSwitch();
   if (remember) try { localStorage.setItem('opticalLabXmas', on ? 'on' : 'off'); } catch {}
@@ -7031,7 +7032,21 @@ const pxFaceCam = (o) => { const p = camera.getWorldPosition(V()); o.lookAt(p.x,
 
 // ── upstairs: HOOPLA! comedy night
 const upG = new THREE.Group(); upG.visible = false; snowG.add(upG);
-const comedy = { joke: -1, phase: 'wait', t: 2, comic: null, bubble: null, crowd: [], laughT: 0 };
+const comedy = { joke: -1, phase: 'wait', t: 2, comic: null, bubble: null, crowd: [], laughT: 0, el: null, voice: true };
+// how long each recorded line runs (audio/comedy/jNNa.mp3 = set-up, jNNb.mp3 = punchline)
+const JOKE_LEN = [[2.6, 1.71], [2.62, 1.79], [2.97, 2.86], [2.73, 1.86], [2.18, 2.47], [3.14, 3.03], [2.56, 2.2], [2.2, 4.99], [2.39, 2.73], [2.6, 3.61], [3.09, 4.12], [4.03, 3.07], [2.77, 2.69], [3.01, 3.39], [3.39, 1.73]];
+function comicSay(i, part) {                 // the comic's own (synthesised) voice; the browser's speech engine if the file won't play
+  const text = JOKES[i][part === 'a' ? 0 : 1];
+  if (comedy.voice) {
+    const el = comedy.el || (comedy.el = new Audio());
+    el.src = `audio/comedy/j${String(i).padStart(2, '0')}${part}.mp3`; el.volume = comedy.vol || 0;
+    el.play().catch(() => { comedy.voice = false; comicSpeak(text); });
+  } else comicSpeak(text);
+}
+function comicSpeak(text) {
+  try { const u = new SpeechSynthesisUtterance(text.replace(/\.\.\./g, ',')); u.lang = 'en-GB'; u.rate = 1.0; u.pitch = 0.9; u.volume = Math.min(1, (comedy.vol || 0) * 1.5);
+    const v = speechSynthesis.getVoices().find((x) => /en-GB/i.test(x.lang)); if (v) u.voice = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch {}
+}
 const JOKES = [
   ['I tried to write a joke about lasers...', 'but it was too coherent.'],
   ['Why did the photon check no luggage?', 'It was travelling light.'],
@@ -7055,7 +7070,12 @@ function buildUpstairs() {
   pxBox(W, 0.05, D, floorM, cx, Y - 0.025, cz, g);
   pxBox(W, 0.05, D, std(0x161018, 0, 1), cx, Y + 3.3, cz, g);
   pxBox(W, 3.3, 0.1, wallM, cx, Y + 1.65, UPR.z0, g); pxBox(W, 3.3, 0.1, wallM, cx, Y + 1.65, UPR.z1, g);
-  pxBox(0.1, 3.3, D, wallM, UPR.x0, Y + 1.65, cz, g); pxBox(0.1, 3.3, D, blackM, UPR.x1, Y + 1.65, cz, g);
+  // the west wall has the door back down in it, with a little landing behind
+  { const zA = -19.65, zB = -18.75, l1 = zA - UPR.z0, l2 = UPR.z1 - zB;
+    pxBox(0.1, 3.3, l1, wallM, UPR.x0, Y + 1.65, UPR.z0 + l1 / 2, g); pxBox(0.1, 3.3, l2, wallM, UPR.x0, Y + 1.65, zB + l2 / 2, g);
+    pxBox(0.1, 1.2, zB - zA, wallM, UPR.x0, Y + 2.7, (zA + zB) / 2, g);
+    const land = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 1.4), std(0x1a1410, 0, 1, { side: THREE.BackSide })); land.position.set(UPR.x0 - 0.65, Y + 1.15, (zA + zB) / 2); g.add(land); }
+  pxBox(0.1, 3.3, D, blackM, UPR.x1, Y + 1.65, cz, g);
   // the stage at the east end, a black curtain and the HOOPLA! sign in lights
   pxBox(1.75, 0.4, 6.2, std(0x1c1c1c, 0, 0.6), 4.85, Y + 0.2, -19.5, g);
   const curtain = canvasTexture(256, 256, (cg, w, h) => { for (let x = 0; x < w; x += 16) { const k = 0.5 + 0.5 * Math.sin(x / 16 * Math.PI); cg.fillStyle = `rgb(${30 + k * 30},6,${12 + k * 10})`; cg.fillRect(x, 0, 16, h); } });
@@ -7095,19 +7115,23 @@ function buildUpstairs() {
   pxBox(0.6, 1.05, 2.4, std(0x4a3324), -2.6, Y + 0.52, -22.3, g);
   const doorT = canvasTexture(256, 512, (cg, w, h) => { cg.fillStyle = '#3b2a1e'; cg.fillRect(0, 0, w, h); cg.fillStyle = '#0d5a2e'; cg.fillRect(30, 40, w - 60, 90);
     cg.fillStyle = '#fff'; cg.font = 'bold 44px system-ui'; cg.textAlign = 'center'; cg.fillText('BAR  ↓', w / 2, 100); cg.fillStyle = '#c8c8c8'; cg.fillRect(w - 60, h / 2, 30, 12); });
-  pxPlane(0.9, 2.05, new THREE.MeshStandardMaterial({ map: doorT }), UPR.x0 + 0.06, Y + 1.03, -19.2, Math.PI / 2, g);
+  PX.upDoor = pxDoor(doorT, UPR.x0 + 0.06, Y, -19.65, 0.9, g);
+}
+// a hinged door leaf: hinge at (x, z), the leaf runs +z from it; ang < 0 swings it open towards -x
+function pxDoor(tex, x, y, z, w, parent) {
+  const pivot = new THREE.Group(); pivot.position.set(x, y, z); parent.add(pivot);
+  const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.045, 2.05, w), [std(0x3b2a1e), std(0x3b2a1e), std(0x3b2a1e), std(0x3b2a1e), std(0x3b2a1e), std(0x3b2a1e)]);
+  const face = new THREE.MeshStandardMaterial({ map: tex }); leaf.material[0] = face; leaf.material[1] = face;
+  leaf.position.set(0, 1.025, w / 2); leaf.castShadow = true; pivot.add(leaf);
+  return { pivot, ang: 0, target: 0 };
 }
 // the door at the foot of the stairs, downstairs
 function buildStairDoor() {
   const t = canvasTexture(256, 512, (cg, w, h) => { cg.fillStyle = '#5a1f22'; cg.fillRect(0, 0, w, h); cg.strokeStyle = '#2c0e10'; cg.lineWidth = 10; cg.strokeRect(14, 14, w - 28, h - 28);
     cg.fillStyle = '#ffd24a'; cg.font = 'bold 52px Impact, sans-serif'; cg.textAlign = 'center'; cg.fillText('HOOPLA!', w / 2, 110);
     cg.fillStyle = '#f4efe4'; cg.font = 'bold 30px system-ui'; cg.fillText('COMEDY', w / 2, 160); cg.fillText('UPSTAIRS ↑', w / 2, 200); cg.fillStyle = '#c8c8c8'; cg.fillRect(30, h / 2, 30, 12); });
-  pxPlane(0.82, 2.05, new THREE.MeshStandardMaterial({ map: t }), -3.39, 1.03, -19.2, Math.PI / 2, snow.pubIn);
-}
-function pxFadeTo(fn) {
-  if (PX.fadeTo) return;
-  if (!PX.fade) { PX.fade = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false })); PX.fade.renderOrder = 999; camera.add(PX.fade); }
-  PX.fadeTo = fn; PX.fadeT = 0;
+  PX.downDoor = pxDoor(t, -3.39, 0, -19.61, 0.82, snow.pubIn);
+  pxBox(0.12, 1.15, 0.84, std(0x6e2a2b, 0, 0.85), -3.45, 2.63, -19.2, snow.pubIn);         // over the door
 }
 function pxPlace(x, z, faceX) {       // move the player to (x, z) on the current floor
   const head = camera.getWorldPosition(V()), dy = (PX.up ? UP_Y : 0);
@@ -7115,12 +7139,47 @@ function pxPlace(x, z, faceX) {       // move the player to (x, z) on the curren
   else { const ox = orbit.target.x - camera.position.x, oz = orbit.target.z - camera.position.z, oy = orbit.target.y - camera.position.y;
     camera.position.set(x, 1.6 + dy, z); orbit.target.set(x + (faceX ? Math.sign(faceX) * 1.5 : ox), 1.5 + dy + (faceX ? 0 : oy + 0.1), z + (faceX ? 0 : oz)); orbit.update(); }
 }
+// going up or down: the door swings open, you walk through it and a few steps up (or down), fade, and come out
+// through the door on the other floor, which swings shut behind you
 function goUpstairs(up) {
-  pxFadeTo(() => {
-    PX.up = up; upG.visible = up;
-    if (up) { pxPlace(-2.35, -19.2, 1); pxNoise(0.9, { f: 500, vol: 0.05 }); if (comedy.phase === 'wait') comedy.t = 1.5; }
-    else pxPlace(-2.45, -19.2, 1);
-  });
+  if (PX.trip) return;
+  const h = camera.getWorldPosition(V());
+  PX.trip = { up, t: 0, from: [h.x, h.z], camY: renderer.xr.isPresenting ? 0 : camera.position.y - (PX.up ? UP_Y : 0), switched: false };
+  (up ? PX.downDoor : PX.upDoor).target = -1.45; tone(180, 0.15, 0, 0.04);
+  pxNoise(0.5, { type: 'bandpass', f: 300, q: 2, vol: 0.04 });
+}
+function pxSetPos(x, z, yOff) {
+  const base = PX.up ? UP_Y : 0;
+  if (renderer.xr.isPresenting) { const head = camera.getWorldPosition(V()); rig.position.x += x - head.x; rig.position.z += z - head.z; rig.position.y = base + yOff; return; }
+  const dx = x - camera.position.x, dz = z - camera.position.z, dy = PX.trip.camY + base + yOff - camera.position.y;
+  camera.position.x += dx; camera.position.z += dz; camera.position.y += dy; orbit.target.x += dx; orbit.target.z += dz; orbit.target.y += dy;
+}
+function updateTrip(dt) {
+  for (const d of [PX.downDoor, PX.upDoor]) if (d) { d.ang += (d.target - d.ang) * Math.min(1, dt * 5); d.pivot.rotation.y = d.ang; }
+  const T = PX.trip; if (!T) return;
+  T.t += dt; const t = T.t, lerp = THREE.MathUtils.lerp, sm = (k) => THREE.MathUtils.smoothstep(k, 0, 1);
+  if (!PX.fade) { PX.fade = new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 12), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0, side: THREE.BackSide, depthTest: false, depthWrite: false })); PX.fade.renderOrder = 999; camera.add(PX.fade); }
+  if (!T.switched) {
+    // through the door: downstairs that's west into the stairwell and up the first steps; upstairs, west onto the landing and down
+    const k = sm((t - 0.4) / 1.1), to = T.up ? [-4.05, -19.2] : [UPR.x0 - 0.7, -19.2];
+    pxSetPos(lerp(T.from[0], to[0], k), lerp(T.from[1], to[1], k), (T.up ? 0.45 : -0.4) * k);
+    PX.fade.material.opacity = THREE.MathUtils.clamp((t - 1.15) / 0.35, 0, 1);
+    if (t >= 1.5) {
+      T.switched = true; T.t2 = 0; PX.up = T.up; upG.visible = T.up;
+      (T.up ? PX.downDoor : PX.upDoor).target = 0; (T.up ? PX.downDoor : PX.upDoor).ang = 0;
+      const door = T.up ? PX.upDoor : PX.downDoor; door.target = door.ang = -1.45;
+      T.from = T.up ? [UPR.x0 - 0.3, -19.2] : [-3.75, -19.2]; T.to = T.up ? [-2.35, -19.2] : [-2.45, -19.2];
+      pxSetPos(T.from[0], T.from[1], T.up ? -0.25 : 0.25);
+      if (!renderer.xr.isPresenting) { orbit.target.set(camera.position.x + 1.5, camera.position.y - 0.05, camera.position.z); orbit.update(); }
+      if (T.up) { pxNoise(1.2, { type: 'bandpass', f: 600, q: 0.7, vol: 0.05 }); if (comedy.phase === 'wait') comedy.t = 2.0; }
+    }
+  } else {
+    T.t2 += dt; const k = sm(T.t2 / 1.0);
+    pxSetPos(lerp(T.from[0], T.to[0], k), lerp(T.from[1], T.to[1], k), (T.up ? -0.25 : 0.25) * (1 - k));
+    PX.fade.material.opacity = 1 - THREE.MathUtils.clamp(T.t2 / 0.4, 0, 1);
+    if (T.t2 > 1.1) (T.up ? PX.upDoor : PX.downDoor).target = 0;
+    if (T.t2 > 1.8) PX.trip = null;
+  }
 }
 function upstairsWalkable(x, z) {
   if (x < UPR.x0 + 0.35 || x > UPR.x1 - 0.35 || z < UPR.z0 + 0.35 || z > UPR.z1 - 0.35) return false;
@@ -7142,11 +7201,13 @@ function updateComedy(t, dt) {
   c.laughT = Math.max(0, c.laughT - dt);
   for (const a of c.crowd) { const l = c.laughT > 0 ? Math.abs(Math.sin(t * 9 + a.ph)) * Math.min(1, c.laughT) : 0;
     a.p.g.position.y = a.y0 + l * 0.025; a.p.head.rotation.x = -l * 0.3; a.p.arms[0].sh.rotation.x = a.p.rest[0] - l * 0.4; }
-  if (!PX.up) return;
+  c.vol = PX.up ? THREE.MathUtils.clamp(1.4 - pxDist(camera.getWorldPosition(V()), comic.g.position.x, comic.g.position.z) * 0.12, 0.25, 1) : 0;
+  if (c.el) c.el.volume = c.vol;
+  if (!PX.up) { if (c.el && !c.el.paused) c.el.pause(); return; }
   c.t -= dt;
   if (c.t > 0) return;
-  if (c.phase === 'wait' || c.phase === 'laugh') { c.joke = (c.joke + 1) % JOKES.length; c.bubble.set(JOKES[c.joke][0]); c.phase = 'setup'; c.t = 3.6; }
-  else if (c.phase === 'setup') { c.bubble.set(JOKES[c.joke][1], '#7a1010'); c.phase = 'punch'; c.t = 2.2; }
+  if (c.phase === 'wait' || c.phase === 'laugh') { c.joke = (c.joke + 1) % JOKES.length; c.bubble.set(JOKES[c.joke][0]); comicSay(c.joke, 'a'); c.phase = 'setup'; c.t = JOKE_LEN[c.joke][0] + 0.9; }
+  else if (c.phase === 'setup') { c.bubble.set(JOKES[c.joke][1], '#7a1010'); comicSay(c.joke, 'b'); c.phase = 'punch'; c.t = JOKE_LEN[c.joke][1] + 0.35; }
   else if (c.phase === 'punch') { const big = Math.random() < 0.6; pxLaugh(big ? 1.2 : 0.6); if (big && Math.random() < 0.4) pxApplause(2); c.laughT = big ? 2.6 : 1.4; c.phase = 'laugh'; c.t = 4.2; }
 }
 
@@ -7325,28 +7386,44 @@ function updateLoos(dt) {
 // tries the next one (your own tunes in music/playlist.json first if you've made one). A station that won't start
 // in a few seconds shows NO SIGNAL and the radio moves on. Browsers only let a page start sound from a click or
 // trigger press, so the radio tunes in on your first click (or the Enter VR press) and then just fades in and out.
-const radio = { el: null, on: true, stations: [], idx: 0, looked: false, lcd: null, name: 'Radio BOB! 90s', status: '', primed: false, waitT: 0, vol: 0, quietT: 0 };
+const radio = { el: null, on: true, stations: [], idx: 0, looked: false, lcd: null, name: 'Radio BOB! 90s', status: '', primed: false, waitT: 0, vol: 0, quietT: 0, theme: '' };
 const RADIO_STREAMS = [
   { name: 'Radio BOB! 90s', url: 'https://streams.radiobob.de/bob-90srock/mp3-128/streams.radiobob.de/' },
   { name: '181.FM Star 90s', url: 'https://listen.181fm.com/181-star90s_128k.mp3' },
   { name: '90s90s', url: 'https://streams.90s90s.de/main/mp3-192/streams.90s90s.de/' },
   { name: '181.FM 90s Dance', url: 'https://listen.181fm.com/181-90sdance_128k.mp3' },
 ];
-radio.stations = RADIO_STREAMS.map((s) => ({ ...s }));
+const RADIO_XMAS = [                                                  // when the Christmas theme is on
+  { name: '90s90s Christmas', url: 'https://streams.90s90s.de/christmas/mp3-192/streams.90s90s.de/' },
+  { name: 'SomaFM Xmas Lounge', url: 'https://ice1.somafm.com/christmas-128-mp3' },
+  { name: 'SomaFM Xmas Frisko', url: 'https://ice1.somafm.com/xmasinfrisko-128-mp3' },
+  { name: 'BOB! Christmas Rock', url: 'https://streams.radiobob.de/bob-christmas/mp3-128/streams.radiobob.de/' },
+  { name: 'Christmas FM Classic', url: 'https://christmasfm.cdnstream1.com/2550_128.mp3' },
+  { name: '181.FM Xmas Blender', url: 'https://listen.181fm.com/181-xblender_128k.mp3' },
+];
+function radioTheme() {                                              // 90s, or Christmas songs when the Christmas theme is on
+  radio.theme = xmas.on ? 'xmas' : '90s'; radio.looked = false; radio.idx = 0;
+  radio.stations = (xmas.on ? RADIO_XMAS : RADIO_STREAMS).map((s) => ({ ...s }));
+  radio.name = radio.stations[0].name; drawRadio();
+  if (radio.primed && radio.on) { radioPlay(); radioStations(); }
+}
+radioTheme();
+xmas.onChange = () => { if (radio.theme !== (xmas.on ? 'xmas' : '90s')) radioTheme(); };
 async function radioStations() {
-  if (radio.looked) return; radio.looked = true;
+  if (radio.looked) return; radio.looked = true; const theme = radio.theme;
   try {                                                               // your own music, if there's a music/playlist.json
     const r = await fetch('music/playlist.json', { cache: 'no-store' });
-    if (r.ok) { const list = await r.json(); if (Array.isArray(list) && list.length) radio.stations.splice(1, 0, { name: 'The Miller jukebox', files: list.map((f) => 'music/' + f), k: 0 }); }
+    if (r.ok) { const list = await r.json(); if (Array.isArray(list) && list.length && radio.theme === theme) radio.stations.splice(1, 0, { name: 'The Miller jukebox', files: list.map((f) => 'music/' + f), k: 0 }); }
   } catch {}
-  for (const host of ['de1', 'nl1', 'at1']) {                         // and more 90s stations from the Radio Browser directory
+  for (const host of ['de1', 'nl1', 'at1']) {                         // and more stations from the Radio Browser directory
     try {
       const ctl = new AbortController(); setTimeout(() => ctl.abort(), 5000);
-      const r = await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=90s&hidebroken=true&order=votes&reverse=true&limit=60`, { signal: ctl.signal });
-      const js = await r.json(), seen = new Set(radio.stations.map((s) => s.name));
+      const r = await fetch(`https://${host}.api.radio-browser.info/json/stations/search?tag=${theme === 'xmas' ? 'christmas' : '90s'}&hidebroken=true&order=votes&reverse=true&limit=60`, { signal: ctl.signal });
+      const js = await r.json(); if (radio.theme !== theme) return;
+      const seen = new Set(radio.stations.map((s) => s.name)), skip = theme === 'xmas' ? /talk|news|weihnacht|navidad|noel|kerst|russian|polska/i : /talk|news|country|hip ?hop|rap|metal|techno|trance|deutsch|german|russian|latin|polska/i;
       for (const s of js) {
-        if (!/^https:/.test(s.url_resolved) || !/mp3|aac/i.test(s.codec) || /talk|news|country|hip ?hop|rap|metal|techno|trance|deutsch|german|russian|latin|polska/i.test(s.tags + ' ' + s.name)) continue;
-        const n = s.name.trim().slice(0, 24); if (seen.has(n)) continue; seen.add(n); radio.stations.push({ name: n, url: s.url_resolved }); if (radio.stations.length >= 12) break;
+        if (!/^https:/.test(s.url_resolved) || !/mp3|aac/i.test(s.codec) || skip.test(s.tags + ' ' + s.name)) continue;
+        const n = s.name.trim().slice(0, 24); if (seen.has(n)) continue; seen.add(n); radio.stations.push({ name: n, url: s.url_resolved }); if (radio.stations.length >= 14) break;
       }
       break;
     } catch {}
@@ -7367,6 +7444,7 @@ function radioPlay() {                                               // tune in 
   el.play().catch(() => {}); drawRadio();
 }
 function radioPrime() {                                              // the first click anywhere: tune in, silently until you're in the pub
+  if (!comedy.el) { comedy.el = new Audio('audio/comedy/j00a.mp3'); comedy.el.volume = 0; comedy.el.play().then(() => comedy.el.pause()).catch(() => {}); }
   if (radio.primed || !radio.on) return; radio.primed = true; radioPlay(); radioStations();
 }
 for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, radioPrime, { capture: true, passive: true });
@@ -7466,17 +7544,12 @@ function tipsyJitter(t) {
 
 function buildPubExtras() { buildUpstairs(); buildStairDoor(); buildDarts(); buildQuiz(); buildLoos(); buildRadio(); buildNotebook(); }
 function updatePubExtras(t, dt, head) {
-  // the fade between floors
-  if (PX.fadeTo || (PX.fade && PX.fade.material.opacity > 0)) {
-    PX.fadeT += dt; const o = PX.fadeTo ? Math.min(1, PX.fadeT / 0.35) : Math.max(0, 1 - (PX.fadeT - 0.35) / 0.35);
-    PX.fade.material.opacity = o;
-    if (PX.fadeTo && o >= 1) { const f = PX.fadeTo; PX.fadeTo = null; f(); }
-  }
+  updateTrip(dt);
   if (snow.active) {
     // the door at the foot of the stairs, and the one back down
-    if (!PX.up && !PX.fadeTo && head.x > -3.45 && head.x < -2.95 && head.z > -19.6 && head.z < -18.8) goUpstairs(true);
-    if (PX.up && !PX.fadeTo && head.x < UPR.x0 + 0.55 && head.z > -19.65 && head.z < -18.75) goUpstairs(false);
-    if (PX.up && !snow.inPub) { PX.up = false; upG.visible = false; }
+    if (!PX.trip && !PX.up && head.x > -3.3 && head.x < -2.95 && head.z > -19.6 && head.z < -18.8) goUpstairs(true);
+    if (!PX.trip && PX.up && head.x < UPR.x0 + 0.6 && head.z > -19.65 && head.z < -18.75) goUpstairs(false);
+    if (PX.up && !PX.trip && !snow.inPub) { PX.up = false; upG.visible = false; }
     updateComedy(t, dt); updateDarts(dt); updateLoos(dt);
     if (quiz.answered >= 0) { quiz.t -= dt; if (quiz.t <= 0) nextQuiz(); }
   } else if (PX.up) { PX.up = false; upG.visible = false; }
