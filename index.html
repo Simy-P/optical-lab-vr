@@ -594,7 +594,9 @@ const corrDoors = [];                    // the doors along the corridor (the ro
   ];
   for (const [x, num, name, col] of DOORS) {
     const leaf = box(1.0, 2.05, 0.05, std(0x8a9099, 0.1, 0.6), false); add(leaf, x, 1.025, Z1 + 0.03);
-    const frame = box(1.12, 2.12, 0.03, std(0xcfd3d7, 0, 0.5), false); add(frame, x, 1.06, Z1 + 0.012);
+    const frameM = std(0xcfd3d7, 0, 0.5);                                              // a door frame: two jambs and a head, open in the middle
+    for (const sx of [-1, 1]) add(box(0.06, 2.12, 0.14, frameM, false), x + sx * 0.53, 1.06, Z1 - 0.01);
+    add(box(1.12, 0.06, 0.14, frameM, false), x, 2.09, Z1 - 0.01);
     const handle = new THREE.Mesh(new THREE.CapsuleGeometry(0.01, 0.1, 4, 8).rotateZ(Math.PI / 2), std(0xc9ced4, 0.9, 0.3)); add(handle, x + 0.36, 1.0, Z1 + 0.07);
     const sign = plate([[num, 64, true], [name, 46, false]], col); add(sign, x, 1.62, Z1 + 0.058);
     if (/Lab|Optics/.test(name)) { const lamp = plate([['LASER IN USE', 52, true]], '#3a1010', '#ff6b5e', 0.36, 0.09); add(lamp, x, 2.3, Z1 + 0.06); }
