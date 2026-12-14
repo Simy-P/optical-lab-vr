@@ -7683,7 +7683,10 @@ function corrRoom(code) {
   if (d) {
     const pivot = new THREE.Group(); pivot.position.set(x - 0.5, 0, CZ1 + 0.03); corridor.add(pivot);
     for (const m of [d.leaf, d.handle, d.sign]) { const wp = m.position.clone(); pivot.add(m); m.position.set(wp.x - (x - 0.5), wp.y, wp.z - (CZ1 + 0.03)); }
-    room.door = { pivot, ang: 0 };
+    room.door = { pivot, ang: 0, target: 0, last: -1e9 };
+    // like the lab door: click it, or push it with your finger, to open or shut it
+    for (const m of [d.leaf, d.handle, d.sign]) { m.userData.onClick = () => { const now = performance.now(); if (now - room.door.last < 700) return; room.door.last = now;
+      room.door.target = room.door.target ? 0 : 1.45; tone(room.door.target ? 220 : 180, 0.15); }; clickables.push(m); }
   }
   corr.rooms.push(room); return room;
 }
@@ -7838,7 +7841,7 @@ function updateNarniaReset(dt) {
   corr.fade.material.opacity = R.t < 1.6 ? Math.min(1, R.t / 1.2) : Math.max(0, 1 - (R.t - 2.2) / 1.2);
   if (R.t >= 1.6 && !R.done) {                       // ...you wake up at the start, back in the lab
     R.done = true; closeWardrobe();
-    for (const r of corr.rooms) { if (r.door) { r.door.ang = 0; r.door.pivot.rotation.y = 0; } r.g.visible = false; }
+    for (const r of corr.rooms) { if (r.door) { r.door.ang = r.door.target = 0; r.door.pivot.rotation.y = 0; } r.g.visible = false; }
     corr.inside = false; labDoor.target = 0; hinge.rotation.y = 0; outside = 'corridor';
     resetToStart(); showTitle();
     setTimeout(() => say('Back already? I\'d stay away from that cupboard if I were you. The last student who went in came back forty years older and a king.'), 900);
@@ -7865,10 +7868,8 @@ function updateCorridor(t, dt, head) {
   if (corr.inside && labDoor.target === 0) labDoor.target = DOOR_OPEN;          // it stays open behind you
   for (const r of corr.rooms) {
     if (!r.door) continue;
-    const near = Math.hypot(head.x - r.near[0], head.z - r.near[1]) < 1.4, inRoom = Math.abs(head.x - r.x) < r.W / 2 && head.z < CZ1;
-    const want = near || inRoom ? 1.45 : 0;
-    if (want && r.door.ang < 0.05) tone(170, 0.12, 0, 0.04);
-    r.door.ang += (want - r.door.ang) * Math.min(1, dt * (want ? 4 : 2.5)); r.door.pivot.rotation.y = r.door.ang;
+    const inRoom = Math.abs(head.x - r.x) < r.W / 2 && head.z < CZ1, want = r.door.target;
+    r.door.ang += (want - r.door.ang) * Math.min(1, dt * 3.5); r.door.pivot.rotation.y = r.door.ang;
     r.g.visible = r.door.ang > 0.02 || inRoom;
     if (r.kind === 'twophoton') updatePhotons(t, dt, head, r);
   }
