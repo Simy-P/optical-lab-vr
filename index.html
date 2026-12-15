@@ -7929,6 +7929,7 @@ function corrWalkable(x, z) {
 }
 function updateCorridor(t, dt, head) {
   updateNarniaReset(dt);
+  if (corr.reset?.done) { corr.inside = false; return; }   // just woke up in the lab: this frame's head position is still the wardrobe's (VR), so don't act on it
   if (!corridor.visible) return;
   corr.inside = outside === 'corridor' && !headInLab(head.x, head.z) && head.z < -2.95;
   if (corr.inside && labDoor.target === 0) labDoor.target = DOOR_OPEN;          // it stays open behind you
