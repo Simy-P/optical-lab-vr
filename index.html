@@ -2750,7 +2750,7 @@ function buildMicroscope() {
   // camera monitor on a pole at the operator's left, angled toward the operator
   add(cyl(0.06, 0.06, 0.01, dark), -0.36, 0.005, 0.03, false);
   add(cyl(0.011, 0.011, 0.46, grey, 16), -0.36, 0.235, 0.03, false);
-  const mon = new THREE.Group(); mon.position.set(-0.36, 0.5, 0.06); mon.rotation.set(-0.12, 0.4, 0); scope.add(mon);
+  const mon = new THREE.Group(); mon.position.set(-0.36, 0.5, 0.06); mon.rotation.set(-0.12, 0.4, 0, 'YXZ'); scope.add(mon);         // turn toward the operator, then tilt back: keeps the screen level
   add(rbox(0.38, 0.25, 0.03, 0.01, black), 0, 0, 0, false, mon);
   const screen = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.21), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
   screen.position.z = 0.0155; mon.add(screen);
