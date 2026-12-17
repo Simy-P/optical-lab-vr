@@ -8279,15 +8279,15 @@ function buildStoreRoom(room, g, b, x, zc, z1, H) {
   room.blocks.push([x - 1.5, z1, x - 1.0, CZ1], [x + 1.0, z1, x + 1.5, CZ1]);
   // the wardrobe, in a pool of light from above
   const wz = zc - 0.1, W = 1.2, Ht = 2.05, Dp = 0.62, front = wz + Dp / 2;
-  const wood = std(0x5a3a22, 0, 0.6, { emissive: new THREE.Color(0x1a0e06) }), woodIn = std(0x3a2414, 0, 0.8);
+  const wood = std(useCast?0x762b1a:0x5a3a22, 0, 0.6, { emissive: new THREE.Color(0x1a0e06) }), woodIn = std(0x3a2414, 0, 0.8);
   const wg = new THREE.Group(); g.add(wg);
   const part = (w, h, d, m, px, py, pz) => { const mm = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); mm.position.set(px, py, pz); mm.castShadow = true; wg.add(mm); return mm; };
   part(0.05, Ht, Dp, wood, x - W / 2, Ht / 2 + 0.1, wz); part(0.05, Ht, Dp, wood, x + W / 2, Ht / 2 + 0.1, wz);
   part(W + 0.1, 0.08, Dp + 0.06, wood, x, Ht + 0.14, wz); part(W, 0.05, Dp, woodIn, x, 0.12, wz);
   const back = part(W, Ht, 0.04, woodIn, x, Ht / 2 + 0.1, wz - Dp / 2);
   for (const sx of [-1, 1]) part(0.08, 0.1, 0.08, wood, x + sx * (W / 2 - 0.05), 0.05, wz + 0.2);
-  part(W - 0.1, 0.03, 0.03, std(0xb8b8b8, 0.9, 0.3), x, Ht - 0.1, wz);              // the rail, with a fur coat or two
-  for (const cx of [-0.46, -0.36, 0.38, 0.47]) { const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.8, 4, 10), std(cx < 0 ? 0x6b4a2e : 0x3c2a1c, 0, 1)); c.position.set(x + cx, Ht - 0.62, wz - 0.05); c.scale.z = 1.8; wg.add(c); }   // fur coats, pushed aside
+  if(!useCast)part(W - 0.1, 0.03, 0.03, std(0xb8b8b8, 0.9, 0.3), x, Ht - 0.1, wz);              // the rail, with a fur coat or two
+  if(!useCast)for (const cx of [-0.46, -0.36, 0.38, 0.47]) { const c = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.8, 4, 10), std(cx < 0 ? 0x6b4a2e : 0x3c2a1c, 0, 1)); c.position.set(x + cx, Ht - 0.62, wz - 0.05); c.scale.z = 1.8; wg.add(c); }   // fur coats, pushed aside
   const crown = canvasTexture(256, 64, (cg, w2, h2) => { cg.fillStyle = '#5a3a22'; cg.fillRect(0, 0, w2, h2); cg.strokeStyle = '#2f1d10'; cg.lineWidth = 4; cg.strokeRect(6, 6, w2 - 12, h2 - 12); cg.fillStyle = '#c8a050'; cg.font = 'bold 34px Georgia, serif'; cg.textAlign = 'center'; cg.fillText('❦  ❦  ❦', w2 / 2, 44); });
   const cr = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.1, 0.25), std(0xffffff, 0, 0.7, { map: crown })); cr.position.set(x, Ht + 0.3, front + 0.035); wg.add(cr);
   // two doors, hinged at the sides, opening out
@@ -8310,7 +8310,7 @@ function buildStoreRoom(room, g, b, x, zc, z1, H) {
   mask.position.set(x, Ht / 2 + 0.12, front - 0.01); mask.renderOrder = -10; mask.visible = false; g.add(mask);
   const narnia = buildNarnia(x, wz - Dp / 2); narnia.visible = false; g.add(narnia);
   room.blocks.push([x - W / 2 - 0.2, wz - Dp / 2 - 0.2, x + W / 2 + 0.2, front + 0.15]);
-  corr.ward = { x, wz, front, W, doors, back, mask, narnia, open: false, ang: 0, room };
+  corr.ward = { x, wz, front, W, doors, back, mask, narnia, wg, cr, cone, pool, open: false, ang: 0, room };
 }
 function buildNarnia(x,z0){
  if(!useCast)return classicForest(x,z0);
@@ -8348,59 +8348,43 @@ function buildNarnia(x,z0){
  }
  const glows=[];
  function glow(X,Y,D,r,col){glows.push({X,Y,D,r,col})}
- // Layered sky and auroral curtains. Camera parallax is shared by both eyes.
- const cols=108,rows=34;
+ // Daybreak above the pass. Low cloud layers soften the skyline.
+ const cols=132,rows=42;
  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
-    const a=(i/cols-.5)*3.64,u=j/rows,h=u**1.55*1.62-.04;
-    let sky=blend(0x929fcd,0x244977,(h+.01)*7.3).lerp(C(0x091535),min(1,max(0,(h-.08)*3.3)));
-    const wave=.145+.042*sin(7*a+.5)+.025*sin(16*a)+.012*sin(34*a);
-    const p=h-wave,w=exp(-abs(p)*(p<0?80:16))*(.48+.13*cos(21*a)+.08*sin(287*a));
-    sky.lerp(C(0x57ebce),w).lerp(C(0x9882e1),.31*exp(-abs(p-.11)*18));
-    const disc=Math.hypot(a+.051,h-.162);
-    sky.lerp(C(0xfff4d9),.82*exp(-disc*28));
-    const k=v(45*sin(a)*cos(h),1.5+45*sin(h),45*cos(a)*cos(h),sky);
-    if(i&&j)quad(k-cols-2,k-cols-1,k,k-1);
+   const a=(i/cols-.5)*3.64,h=(j/rows)**1.5*1.62-.04;
+   const sky=blend(0xfffdf6,0x81aec7,h*2.55);
+   const w=.5+.13*sin(53*h+3*sin(5*a))+.08*sin(129*h+sin(a*34)+a*9)+rnd(-.035,.035);
+   sky.lerp(C(0xf4fbff),max(0,w-.12)).lerp(C(0xfff9e8),.84*exp(-Math.hypot(a+.09,h-.15)*10));
+   const k=v(45*sin(a)*cos(h),1.5+45*sin(h),45*cos(a)*cos(h),sky);
+   if(i&&j)quad(k-cols-2,k-cols-1,k,k-1);
  }
- const sky=finish('Polar twilight',3);
- const moonX=-2.05,moonY=8.03;
- function disc(X,Y,D,r,col,n=28){
-   const c=v(X,Y,D,col);
-   for(let i=0;i<=n;i++){let a=i*TAU/n,k=v(X+r*cos(a),Y+r*sin(a),D,col);if(i)idx.push(c,k-1,k)}
- }
- disc(moonX,moonY,40,1.05,0xfff8e4,56);
- for(let i=0;i<670;i++){
-   const X=rnd(-32,32),Y=rnd(3,24),r=rnd(.009,.042);
-   if(Math.hypot(X-moonX,Y-moonY)<1.24)continue;
-   disc(X,Y,32,r,blend(0x809fd0,0xf5fbff,random()),4);
-   if(i%23===0){box3(X,Y,31.99,r*.55,r*6,.01,0xc9f4ff);box3(X,Y,31.99,r*4,r*.55,.01,0xc9f4ff)}
- }
- finish('Winter stars',4);
+ finish('Winter dawn',3);
  for(let layer=0;layer<3;layer++){
    const D=31-layer*4;
    for(let i=0;i<=144;i++){
      const X=(i-72)*.45,H=1.65+(2-layer)*.78+abs(X)*.13+.85*sin(X*.58+layer*1.7)+.45*sin(X*1.67)+rnd(-.28,.28);
-     let k=v(X,-1,D,0x92a8cf);
-     v(X,H*.81,D,blend(0x6783ae,0x334e7b,layer/2));v(X,H,D,blend(0xc2d8ef,0x586f9c,layer/2));
+     let k=v(X,-1,D,0xc8dde8);
+     v(X,H*.81,D,blend(0xd8e9f1,0xb6d1de,layer/2));v(X,H,D,blend(0xf9fdff,0xe1eff5,layer/2));
      if(i){quad(k-3,k,k+1,k-2);quad(k-2,k+1,k+2,k-1)}
    }
  }
  finish('Frost ridges');
- const path=d=>.42+.65*sin(d*.49-1.4)+.039*d;
+ const path=d=>.14+.49*sin(d*.48-1.28)+.013*d;
  function ground(X,D){
    const q=abs(X-path(D));
    return .027+.012*sin(2*D)+.02*cos(2*X+D)+min(1,max(0,q-.67)*.75)**2*(.35+.15*sin(X*2+D)+.105*cos(D*1.53-X)+.18*sin(X*.61-.41*D))+.011*max(0,D-3);
  }
  function light(X,Y,D){
    const f=(a,b,c,r)=>exp(-((X-a)**2+(Y-b)**2+(D-c)**2)/r);
-   return min(.95,.96*f(-.88,1.25,5.55,2.7)+.48*f(1.42,.4,13.4,3.6)+.46*f(path(3.7)-.83,.6,3.7,.78)+.46*f(path(3.7)+.83,.6,3.7,.78));
+   return .77*f(-.56,1.15,6.5,1.75);
  }
  const snowCol=(X,Y,D)=>blend(0xbcd8f7,0xffdf9a,light(X,Y,D));
  const nx=88,nz=110;
  for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){
    const D=-.72+33*(j/nz)**1.38,X=15*(i/nx*2-1)**3;
    const y=ground(X,D),q=abs(X-path(D)),slope=ground(X-.1,D+.06)-y;
-   let c=blend(0x819cc4,0xd7edff,.55-6*slope+.2*sin(D*1.2+X*.8)+rnd(-.045,.045));
-   c.lerp(C(0x7094c2),.35*exp(-q*q*1.5));c.lerp(C(0xffdc9b),light(X,y,D));
+   let c=blend(0xb9d4e4,0xffffff,.72-6*slope+.2*sin(D*1.2+X*.8)+rnd(-.045,.045));
+   c.lerp(C(0xe6f4fc),.62*exp(-q*q*1.5));c.lerp(C(0xffdc9b),light(X,y,D));
    const k=v(X,y,D,c);if(i&&j)quad(k-nx-2,k-nx-1,k,k-1);
  }
  // Slightly sunken tracks heading towards the house.
@@ -8409,14 +8393,14 @@ function buildNarnia(x,z0){
    for(const off of [-.075,.055]){
      const P=(a,b)=>{const xx=X+a*cos(angle)+(off+b)*sin(angle),dd=d+(off+b)*cos(angle)-a*sin(angle);return [xx,ground(xx,dd)+.009,dd]};
      let k=v(...P(0,0),blend(0x607ca4,0xb48a5d,light(X,0,d)));
-     for(let j=0;j<=10;j++){const t=j*TAU/10,l=v(...P(.049*sin(t),(off<0?.043:.079)*cos(t)),blend(0x8aa4c6,0xf3d5a0,light(X,0,d)));if(j)idx.push(k,l-1,l)}
+     for(let j=0;j<=10;j++){const t=j*TAU/10,l=v(...P(.049*sin(t),(off<0?.043:.079)*cos(t)),blend(0xbbd4e2,0xf3d5a0,light(X,0,d)));if(j)idx.push(k,l-1,l)}
    }
  }
  finish('Snowdrifts and tracks');
  // Each tree is a set of drooping branches with a separate snow crust and shadowed undersides.
  function pine(X,D,H,near){
    const y0=ground(X,D)-.16;
-   const fog=min(.76,D*.032),shade=blend(0x0b2940,0x718bb2,fog);
+   const fog=min(.94,D*.045),shade=blend(0x123d46,0xd9eef7,fog);
    lathe(X,D,[[y0,H*.032,shade],[y0+H*.8,H*.008,shade]],6);
    const tiers=near?10:5,spokes=near?28:12;
    for(let j=0;j<tiers;j++){
@@ -8425,10 +8409,10 @@ function buildNarnia(x,z0){
        let a=TAU*i/spokes+phase,lobe=(i%2?1:.67)*rnd(.84,1.13),r=R*lobe,h=Y-r*.29+rnd(-.025,.025)*H;
        const dx=sin(a)*r,dz=cos(a)*r;
        const side=.43+.38*cos(a+1.7)+rnd(-.1,.1);
-       const frost=blend(0x607fa9,0xe0f5ff,side+.12).lerp(C(0x819eca),fog*.8).lerp(C(0xffda90),light(X+dx,h,D+dz));
+       const frost=blend(0x89afc7,0xffffff,side+.27).lerp(C(0xe3f2fa),fog*.7).lerp(C(0xffda90),light(X+dx,h,D+dz));
        v(X+dx*.35,Y-.10*R,D+dz*.35,shade);
        v(X+dx,h,D+dz,shade);
-       v(X+dx*.97,h+.10*R,D+dz*.97,blend(0x13364c,0x486681,fog));
+       v(X+dx*.97,h+.10*R,D+dz*.97,blend(0x214957,0xd3e6ee,fog));
        v(X+dx*.91,h+.145*R,D+dz*.91,frost);
        v(X+dx*.65,h+.29*R,D+dz*.65,frost);
        v(X,Y+H*(j===tiers-1?.16:.14),D,blend(frost,0xeaf7ff,.32));
@@ -8441,13 +8425,14 @@ function buildNarnia(x,z0){
  for(const d of [-1,1]){
    for(let i=0;i<10;i++){
      const D=1.84+1.90*i+rnd(-.25,.25),X=d*(2.2+min(2.4,.119*D)+rnd(.08,.66));
-     if(d>0&&D>10&&D<17)continue;
+     if(d>0&&i===3)pine(1.63,8.1,2.82,true);
      pine(X,D,rnd(3.7,6.7),i<5);
    }
    for(let i=0;i<22;i++){let D=rnd(4,26);pine(d*rnd(5.7,13),D,rnd(3.9,9.6),false)}
    finish('Woodland');
  }
- for(let i=-9;i<=9;i++)pine(1.27*i,20+rnd(0,3),rnd(3,6),false);
+ for(let i=-9;i<=9;i++)pine(1.27*i,17+rnd(0,2),abs(i)<3?rnd(1.92,3.17):rnd(2.4,5),false);
+ pine(.94,5.1,2.07,true);pine(-1.75,4.8,2.36,true);
  finish('Woodland');
 
 
@@ -8468,68 +8453,25 @@ function buildNarnia(x,z0){
    turn([[3.04,.056,iron],[3.13,.032,brass],[3.18,.057,brass],[3.25,.003,iron]]);
    glow(X,y+2.47*S,D-.25*S,.88*S,0xffad46);
  }
- lantern(-.88,5.55,1);
- for(const side of [-1,1]){
-   let prev;
-   for(let j=0;j<9;j++){
-     const D=3.7+j*1.16,X=path(D)+side*(j===0?.83:j===1?1.08:1.31),y=ground(X,D);
-     if(side<0&&j===2){prev=null;continue}
-     box3(X,y+.21,D,.105,.61,.105,0x514659);
-     box3(X,y+.536,D,.136,.064,.138,0xb6cde9,0xfff6e2);
-     if(j===0||j===5){
-       const h=y+.568;
-       lathe(X,D,[[h,.093,0x273248],[h+.045,.082,0x43394a],[h+.055,.074,0xffbb4a],[h+.205,.086,0xfff4a2],[h+.21,.114,0x162139],[h+.238,.114,0x425067],[h+.31,.02,0xe4f6ff]],8);
-       for(const dx of [-.055,.055])box3(X+dx,h+.132,D-.052,.012,.161,.012,0x453945);
-       glow(X,h+.13,D-.098,.48,0xffb13c);
-     }
-     if(prev)for(const h of [.15,.39]){
-       const [px,py,pd]=prev;
-       sheet([px,py+h-.066,pd],[X,y+h-.066,D],[X,y+h,D],[px,py+h,pd],0x362f43,0x61566a);
-       sheet([px-.047,py+h,pd],[X-.047,y+h,D],[X+.047,y+h+.04,D],[px+.047,py+h+.04,pd],0xa0bcdf,0xe5f7ff);
-     }prev=[X,y,D];
-   }
+ lantern(-.56,6.5,.73);
+ finish('Gas lamp');
+ // A distant citadel with a rock shelf, snow-capped parapets and narrow spires.
+ for(let i=0;i<=120;i++){
+   const X=(i-60)*.14,h=1.2+2.19*exp(-((X-1.22)**2)/11)+rnd(-.11,.11),D=20+.24*sin(X*4);
+   const k=v(X,-.15,D,0xe7f4fa);
+   v(X,h-.16,D,blend(0x92b4c6,0xc1d9e6,.5+.24*sin(X*5)+.11*sin(X*8)));
+   v(X,h,D+.15,0xf6fcff);
+   if(i){quad(k-3,k,k+1,k-2);quad(k-2,k+1,k+2,k-1)}
  }
- finish('Lamplight and timber rails');
- const W=1.28,L=14.8;
- box3(W,1.32,L+1.75,4.2,2.54,3.5,0x54332e);
- for(let i=0;i<15;i++)box3(W,.24+i*.156,L-.028,4.29,.14,.074,i%3===1?0x86503b:0x754438);
- sheet([W-2.1,2.55,L-.05],[W+2.1,2.55,L-.05],[W,4.17,L-.05],[W,4.17,L-.05],0x63372d,0x39283a);
- for(const d of [-1,1]){
-   const X=W+d*2.5;
-   sheet([X,2.31,L-.53],[W,4.25,L-.53],[W,4.25,L+4.1],[X,2.31,L+4.1],0xc7dfff,0xf1faff);
-   sheet([X,2.04,L-.532],[W,3.98,L-.532],[W,4.25,L-.532],[X,2.31,L-.532],0x322536,0x9cbbe4);
-   sheet([X,2.22,L-.535],[W,4.16,L-.535],[W,4.27,L-.535],[X,2.34,L-.535],0xb8d8fb,0xf1faff);
-   for(let k=0;k<=13;k++){
-     const a=k/13,Y=4.03-1.94*a;
-     disc(W+2.48*d*a,Y,L-.55,.035,k%2?0xffc155:0xffefb1,6);
-     if(k%2===0)glow(W+2.48*d*a,Y,L-.57,.14,0xff993e);
-   }
+ function spire(X,D,y,r,h){
+   const stone=0xaac8da,trim=0xd7eaf3,slate=0x769bb5;
+   lathe(X,D,[[.6,r,0xe3f2fa],[y-.15,r,stone],[y-.10,r*1.15,trim],[y,r*1.15,stone],[y+.035,r*1.26,trim],[y+.06,r*1.25,slate],[y+h,r*.05,0x6489a0],[y+h+.17,.005,slate]],10);
+   for(let j=-1;j<=1;j++)box3(X+r*j*.48,y-.32,D-r*(j?.88:1),r*.12,.19,.032,0x7293aa);
  }
- box3(W+1.22,3.62,L+1,.45,2,.48,0x633d40);box3(W+1.22,4.66,L+1,.54,.15,.57,0xc4ddff,0xfff7f7);
- function windowPane(X,y,w,h,D){
-   box3(X,y,D,w+.15,h+.16,.13,0x2c2230);
-   sheet([X-w/2,y-h/2,D-.07],[X+w/2,y-h/2,D-.07],[X+w/2,y+h/2,D-.07],[X-w/2,y+h/2,D-.07],0xff9026,0xfff1a4);
-   box3(X,y,D-.085,.05,h+.04,.05,0x6b321b);
-   box3(X,y,D-.085,w+.04,.046,.05,0x703619);
-   box3(X,y-h*.5-.08,D-.105,w+.24,.098,.22,0xb8cfe7,0xfff1b4);
-   glow(X,y,D-.16,w*.99,0xff8522);
- }
- windowPane(W-1.32,1.49,.81,.93,L-.12);windowPane(W+1.32,1.49,.81,.93,L-.12);
- windowPane(W,3.04,.6,.57,L-.14);
- box3(W,1.13,L-.14,1,2.16,.19,0x271727);box3(W,1.12,L-.25,.86,2.1,.096,0x31605c);
- windowPane(W,1.61,.46,.54,L-.33);
- for(let i=0;i<3;i++)box3(W,.215-i*.061,L-.5-i*.26,1.6,.14,.31,0x716275,0xffe5ae);
- for(let i=0;i<3;i++){const X=-2.06+i*.12;box3(X,1.22,17,.095,2.24,.1,0x514a67)}
- // Keep the distant garden gate visible between the evergreens.
- for(const s of [-1,1])box3(-1.97+s*.82,1.21,17,.21,2.04,.34,0x839abc,0xd3f1ff);
- for(let i=0;i<26;i++){
-   const a=Math.PI*i/26,b=Math.PI*(i+1)/26;
-   const p=(a,r)=>[-1.97+r*cos(a),2.21+r*sin(a),17];
-   sheet(p(a,.71),p(b,.71),p(b,.96),p(a,.96),0x54658a,0xdcefff);
-   if(i%3===0)disc(-1.97+.82*cos(a),2.21+.82*sin(a),16.95,.049,0xffce78,7);
- }
- glow(-1.97,1.51,16.9,1.56,0xffb752);
- finish('The keeper’s cottage');
+ box3(1.18,2.57,21.7,3.12,2.52,1.08,0xb1ccda,0xe0eff6);
+ for(const row of [[1.22,22,5.03,.35,1.35],[.38,21.84,4.5,.19,1.04],[2.11,21.8,4.58,.22,.92],[1.74,21,4.27,.28,.74],[.87,21,4.05,.28,.58],[-.12,21.42,3.88,.23,.86],[2.6,21.17,3.98,.2,.85],[3.04,21,3.2,.16,.6],[-.68,20.9,3.52,.14,.67]])spire(...row);
+ for(let i=0;i<17;i++)box3(-.33+i*.19,3.89,21.16,.102,.15,.15,0xabc4d5,0xf4fcff);
+ finish('Castle on the ridge');
  // Feathered billboard lights stay within the portal stencil, including in stereo.
  const halo=canvasTexture(128,128,c=>{
     const f=c.createRadialGradient(64,64,0,64,64,64);for(const [s,a] of [[0,.91],[.21,.51],[.42,.17],[.72,.042],[1,0]])f.addColorStop(s,'rgba(255,255,255,'+a+')');c.fillStyle=f;c.fillRect(0,0,128,128)
@@ -8560,7 +8502,7 @@ function buildNarnia(x,z0){
      if(xyz[i+1]<.03)xyz[i+1]+=7.97;
    }
    geom.attributes.position.needsUpdate=true;
-   lamps.material.opacity=.67+.027*sin(t*3.1)+.012*cos(t*7.3);sky.rotation.y=.021*sin(t*.16);
+   lamps.material.opacity=.67+.027*sin(t*3.1)+.012*cos(t*7.3);
  };
  return g;
 }
@@ -8620,7 +8562,9 @@ function openWardrobe() {
 }
 function updateWardrobe(t, dt, head) {
   const w = corr.ward; if (!w) return;
-  w.ang += ((w.open ? 1.7 : 0) - w.ang) * Math.min(1, dt * 2.5);
+  const approach=THREE.MathUtils.smoothstep(1.36-(head.z-w.front),0,.69);
+  const swing=useCast ? .76+.94*approach : 1.7;
+  w.ang += ((w.open ? swing : 0) - w.ang) * Math.min(1, dt * 3.5);
   for (const d of w.doors) d.pivot.rotation.y = d.s * w.ang;
   if (w.open) {
     if(w.narnia.userData.drift)w.narnia.userData.drift(t,dt);else {
@@ -9287,15 +9231,90 @@ function finishWorld(){
    fittings.position.set(x,0,z);two.g.add(fittings);
  }
  const wardrobe=corr.ward;
- const carved=map(256,512,g=>{
-    g.save();g.translate(256,0);g.rotate(half);rect(g,'#875132',0,0,512,256);grain(g,0,0,512,256);g.restore();
-    for(let i=0;i<4;i++)border(g,7+i*4,8+i*4,242-i*8,496-i*8,3);
-    for(let i=0;i<2;i++)for(let j=0;j<3;j++)border(g,32+j*4,34+i*230+j*4,192-8*j,211-j*8,4);
+ const carved=map(512,1920,g=>{
+   rect(g,ramp(g,0,0,512,0,'#451511','#953820','#692316','#a54529','#521709'),0,0,512,1920);
+   g.save();g.translate(512,0);g.rotate(half);grain(g,0,0,1920,512);g.restore();
+   g.lineJoin=g.lineCap='round';
+   function carve(draw,width){
+     g.beginPath();draw();
+     for(const [c,k,dy] of [['#290803',1.36,4],['#eea169',1.07,-2],['#8e321b',.93,1],['#b8542b',.46,-1]]){
+       g.save();g.translate(0,dy);g.strokeStyle=c;g.lineWidth=width*k;g.stroke();g.restore()
+     }
+   }
+   function sprig(x,y,l,a,n){
+     g.save();g.translate(x,y);g.rotate(a);
+     carve(()=>{g.moveTo(0,0);g.quadraticCurveTo(-l*.14,-l*.5,0,-l)},l*.118+2);
+     if(n)for(const side of [-1,1])sprig(0,-l,l*.7,side*(.38+rand()*.46),n-1);
+     else carve(()=>g.ellipse(0,-l-8,6,15,0,0,tau),3);
+     g.restore()
+   }
+   for(let j=0;j<3;j++){
+     g.save();g.translate(256,320+j*640);
+     for(let i=0;i<4;i++)carve(()=>g.rect(-241+i*10,-305+i*10,482-20*i,610-20*i),i%2?5:10);
+     g.save();g.beginPath();g.rect(-202,-265,404,530);g.clip();
+     for(let i=0;i<64;i++){
+       const a=tau*i/64;
+       carve(()=>{g.moveTo(187*Math.cos(a),246*Math.sin(a));g.lineTo(196*Math.cos(a),257*Math.sin(a))},5);
+     }
+     carve(()=>g.ellipse(0,0,182,237,0,0,tau),8);
+     if(j===1){
+       sprig(0,142,121,0,4);
+       for(const side of [-1,1]){
+         sprig(0,96,82,side*1.03,3);
+         sprig(0,121,58,side*2.21,2);
+       }
+     }else{
+       const count=j?16:8;
+       for(let i=0;i<count;i++){
+         g.save();g.scale(1,1.3);g.rotate(tau*i/count);
+         carve(()=>{g.moveTo(0,-44);g.bezierCurveTo(-156/count,-92,-238/count,-127,0,-167);g.bezierCurveTo(238/count,-127,156/count,-92,0,-44)},8);
+         carve(()=>{g.moveTo(0,-62);g.lineTo(0,-137)},4);g.restore()
+       }
+       for(const r of [52,41,28,16,7])carve(()=>g.arc(0,0,r,0,tau),8);
+     }
+     for(const sx of [-1,1])for(const sy of [-1,1]){
+       g.save();g.scale(sx,sy);carve(()=>{g.moveTo(83,255);g.bezierCurveTo(196,264,202,170,159,196);g.bezierCurveTo(127,225,188,243,175,209)},9);g.restore()
+     }
+     g.restore();g.restore();
+   }
+   fleck(g,512,1920,37000,.16);
  });
+ const frieze=map(1024,192,g=>{
+   rect(g,ramp(g,0,0,0,192,'#4a1009','#bc5832','#491308','#873221','#41120b'),0,0,1024,192);
+   grain(g,0,0,1024,192);
+   for(let i=0;i<32;i++){
+     rect(g,ramp(g,i*32,0,i*32+27,0,'#3c120b','#ce6538','#7c2717','#401008'),i*32+2,56,27,88);
+   }
+   for(const y of [10,31,152,173])border(g,0,y,1024,12,4)
+ });
+ wardrobe.cr.material.map=frieze;wardrobe.cr.material.needsUpdate=true;
+ wardrobe.cone.visible=false;wardrobe.pool.material.opacity=.12;
+ const surround=kit((b,c)=>{
+   for(const side of [-1,1]){
+     b(0x652112,.137,2.28,.14,side*.676,1.22,-.05);
+     for(let j=-2;j<=2;j++)c(0x9a3821,.014,1.79,side*.676+j*.026,1.14,.022);
+     for(const y of [.16,.26,2.03,2.11,2.22])b(0x91331b,.16,.057,.17,side*.676,y,-.021);
+   }
+   for(const [y,w,h] of [[.062,1.56,.068],[.115,1.51,.032],[2.17,1.52,.057],[2.207,1.49,.016],[2.455,1.56,.052],[2.50,1.62,.041]])
+     b(0x842e19,w,h,.2,0,y,-.019)
+ });
+ surround.position.set(wardrobe.x,0,wardrobe.front);wardrobe.wg.add(surround);
  for(const d of wardrobe.doors){
-    const [leaf,inset]=d.pivot.children;
-    paint(leaf.material,oak,0xae9275,.48);paint(inset.material,carved,0xf5dcc2,.43);
+   const [leaf,inset,knob]=d.pivot.children;
+   paint(leaf.material,oak,0xcb796b,.45);
+   inset.scale.set(1.025,1.146,1.6);
+   paint(inset.material,carved,0xffffff,.51);
+   inset.material.bumpMap=carved;inset.material.bumpScale=.0013;
+   inset.material.emissiveMap=carved;inset.material.emissive.setHex(0xa37b68);
+   const trim=kit((b,c,r)=>{
+     for(const side of [-1,1])b(0x9d4023,.019,1.94,.022,side*.254,0,.029);
+     for(let i=0;i<4;i++)b(0x88331c,.519,.026,.021,0,(i-1.5)*.63,.03);
+     r(0xd9a25c,.032,.005,-d.s*.24,-.041,.054);
+   });
+   trim.position.copy(leaf.position);d.pivot.add(trim);
+   knob.position.z=.049;
  }
+
 }
 try{finishWorld()}catch(error){console.warn('Scenery finish unavailable',error)}
 
